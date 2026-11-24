@@ -82,11 +82,9 @@
       <div id="upload-msg" class="muted" style="margin-top:8px"></div>
     </div>
     <div class="card">
-      <div><b>Delete</b> <span class="muted">Uploaded documents (<code>up_…</code>) can be deleted by anyone;
-        corpus documents need the admin token.</span></div>
+      <div><b>Delete</b> <span class="muted">Removes the document and all its chunks from the index.</span></div>
       <div class="row">
         <input type="text" id="delete-id" placeholder="Document ID">
-        <input type="password" id="token" placeholder="Admin token (optional)">
         <button class="plain" id="delete">Delete</button>
       </div>
       <div id="delete-msg" class="muted" style="margin-top:8px"></div>
@@ -223,9 +221,8 @@ $("upload").addEventListener("click", async () => {
 
 $("delete").addEventListener("click", async () => {
   const id = $("delete-id").value.trim();
-  const headers = $("token").value ? { "X-Admin-Token": $("token").value } : {};
   try {
-    await api("/api/documents/" + encodeURIComponent(id), { method: "DELETE", headers });
+    await api("/api/documents/" + encodeURIComponent(id), { method: "DELETE" });
     $("delete-msg").textContent = "Deleted " + id + ".";
     loadDocs();
   } catch (err) { $("delete-msg").textContent = "Error: " + err.message; }
@@ -237,10 +234,8 @@ async function loadStatus() {
     const ul = el("ul");
     for (const line of [
       `Qdrant: ${s.qdrant}`, `Memory: ${s.memory_mb} MB`, `Default mode: ${s.default_mode}`,
-      `Reranker: ${s.rerank ? "on" : "off (saves memory on the free host)"}`,
+      `Reranker: ${s.rerank ? "on" : "off"}`,
       `LLM calls since start: ${s.llm_calls} (${s.llm_cached_calls} from cache), cost $${s.llm_cost_usd}`,
-      `Limits: ${s.limits.ask_per_minute_per_client}/min and ${s.limits.ask_per_day_per_client}/day per visitor, ` +
-        `${s.limits.ask_per_day_total}/day in total`,
     ]) ul.appendChild(el("li", line));
     $("status").replaceChildren(ul);
   } catch (err) { $("status").textContent = "Error: " + err.message; }

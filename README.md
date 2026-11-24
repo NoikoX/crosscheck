@@ -8,7 +8,6 @@ Question answering over a large document collection that **links facts across do
 |---|---|
 | [docs/DECISIONS.md](docs/DECISIONS.md) | every design decision: options considered, choice, trade-offs, measured results |
 | [docs/EVALUATION_REPORT.md](docs/EVALUATION_REPORT.md) | evaluation method, results, failure analysis, improvements |
-| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | deployment architecture, free-tier limits, memory, costs, runbook |
 
 ## What it does
 
@@ -27,7 +26,7 @@ Browser ─► FastAPI (REST API + static page) ─► service layer (validation
               ├─ Hybrid retriever: OpenAI dense + BM25 sparse in Qdrant, hand-written fusion and ranking
               └─ LLM gateway: cache, rate limits, retry/backoff, fallback, cost log
                      Gemini 3.5/3.1 Flash-Lite (free tier) ─ fallback gpt-5-mini
-Qdrant Cloud: chunks + document registry          GitHub Actions: CI on every push, daily keep-alive
+Qdrant: chunks + document registry                GitHub Actions: CI on every push
 ```
 
 | Layer | Files | Notes |
@@ -39,7 +38,7 @@ Qdrant Cloud: chunks + document registry          GitHub Actions: CI on every pu
 | RAG | `rag/baseline.py`, `citations.py`, `sufficiency.py` | structured answers with source labels; citation verification and refusal rules in code |
 | Agent | `agent/graph.py`, `nodes.py`, `contradiction.py` | LangGraph state machine; nodes are plain functions; contradictions detected in code from extracted claims |
 | Evaluation | `evaluation/*`, `scripts/run_*_eval.py` | **hand-written** metrics, golden set, LLM judge, record/replay prompt regression tests |
-| API / UI | `api/*`, `ui/static/index.html` | REST endpoints, per-visitor and daily limits, admin token for corpus deletes |
+| API / UI | `api/*`, `ui/static/index.html` | REST endpoints, upload/list/delete documents, a plain HTML + JS page |
 
 ## Results (details in the evaluation report)
 
@@ -85,7 +84,7 @@ uv run python scripts/run_answer_eval.py --system agent --generator gemini
 ## Configuration and secrets
 
 - `config/config.yaml`: every model name, threshold and limit lives here, not in code; `config/pricing.yaml`: token prices for cost logging.
-- Secrets come only from the environment: `.env` locally (git-ignored, template in `.env.example`), Render environment variables in production. The app stops at startup with a clear message if one is missing.
+- Secrets come only from the environment: `.env` (git-ignored, template in `.env.example`). The app stops at startup with a clear message if one is missing.
 
 ## Main technical choices (why, in one line each)
 
@@ -94,7 +93,7 @@ uv run python scripts/run_answer_eval.py --system agent --generator gemini
 - **Weighted fusion over RRF**, tuned on dev: it lets dense search overrule weak keyword matches.
 - **Gemini Flash-Lite** as the generator: free, and in evaluation the most reliable at refusing and at using only the documents.
 - **Code decides what must be reliable** (when to search again, citation validity, refusal, contradictions); the LLM does language work.
-- **Static HTML page instead of Gradio** and **no reranker in the live demo**: both needed to fit Render's free 512 MB (measured: 206 MB idle).
+- **Static HTML page instead of Gradio**: one file, no extra framework in memory (the app idles at about 200 MB).
 
 ## Repository layout
 

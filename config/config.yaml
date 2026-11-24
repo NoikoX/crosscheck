@@ -70,23 +70,13 @@ agent:
   max_sources: 10  # passages given to the answer step, merged from all hops
 
 app:
-  index_name: paragraph  # Qdrant collections the deployed app serves (chunks_<name>, docs_<name>)
-  # Overrides of `retrieval` for the deployed app only; evaluation uses `retrieval` as is.
-  # Render's free 512 MB instance ran out of memory with the reranker loaded (M12), so the
-  # demo runs hybrid weighted fusion without it (M6's best non-reranked setting). Without
-  # reranker scores the "relevance too low" pre-check is skipped; the LLM can still refuse.
-  retrieval_overrides: {rerank: false, selection: topk}
+  index_name: paragraph  # Qdrant collections the app serves (chunks_<name>, docs_<name>)
   default_mode: agent  # agent | baseline
   max_upload_mb: 5
-  limits:  # protect the free Gemini quota (an agent question uses ~4-7 LLM calls)
-    ask_per_minute_per_client: 3
-    ask_per_day_per_client: 30
-    ask_per_day_total: 80
-    uploads_per_day_per_client: 10
 
 local_models:  # ONNX models run in-process via fastembed (no PyTorch)
   cache_dir: .cache/models  # relative to project root; filled at Docker build time
-  threads: 1  # Render free has ~0.5 vCPU; more threads only add memory
+  threads: null  # null = all CPU cores (the reranker scores 30 passages per question)
   sparse: Qdrant/bm25
   reranker: Xenova/ms-marco-MiniLM-L-6-v2
   # Passages scored per model call. fastembed's default (64) put all 30 candidates in one

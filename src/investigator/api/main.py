@@ -9,11 +9,10 @@ It replaced Gradio in M12: Gradio cost ~55 MB on a 512 MB host that ran out of m
 
 from pathlib import Path
 
-from fastapi import FastAPI, File, Header, Request, Response, UploadFile
+from fastapi import FastAPI, File, Request, Response, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 
 from investigator.api.health import peak_rss_mb, qdrant_is_reachable, rss_mb
-from investigator.api.limits import client_key
 from investigator.api.schemas import AnswerOut, AskIn, DocumentPage, UploadOut
 from investigator.api.services import ServiceError, Services, build_services
 from investigator.config import load_config, load_secrets
@@ -35,7 +34,7 @@ def create_app(services: Services) -> FastAPI:
 
     @app.get("/health")
     def health() -> dict:
-        """Liveness: cheap, no external calls. Used by Render's health check."""
+        """Liveness: cheap, no external calls."""
         current = rss_mb()
         return {
             "status": "ok",
@@ -45,17 +44,16 @@ def create_app(services: Services) -> FastAPI:
 
     @app.get("/health/deep")
     def health_deep(response: Response) -> dict:
-        """Readiness: runs a real Qdrant call. Used by the daily keep-alive job."""
+        """Readiness: runs a real Qdrant call."""
         ok = qdrant_is_reachable(services.qdrant)
         if not ok:
             response.status_code = 503
         return {"status": "ok" if ok else "degraded", "qdrant": "ok" if ok else "unreachable"}
 
     @app.post("/api/ask", response_model=AnswerOut)
-    def ask(body: AskIn, request: Request) -> AnswerOut:
+    def ask(body: AskIn) -> AnswerOut:
         mode = body.mode or services.settings.default_mode
-        client = client_key(dict(request.headers), request.client.host if request.client else None)
-        return AnswerOut.from_answer(services.ask(body.question, mode, client))
+        return AnswerOut.from_answer(services.ask(body.question, mode))
 
     @app.get("/api/documents", response_model=DocumentPage)
     def list_documents(limit: int = 50, offset: str | None = None) -> DocumentPage:
@@ -67,10 +65,9 @@ def create_app(services: Services) -> FastAPI:
         return services.get_document(doc_id)
 
     @app.post("/api/documents", response_model=UploadOut)
-    async def upload(request: Request, file: UploadFile = File(...)) -> UploadOut:  # noqa: B008
+    async def upload(file: UploadFile = File(...)) -> UploadOut:  # noqa: B008
         data = await file.read()
-        client = client_key(dict(request.headers), request.client.host if request.client else None)
-        r = services.upload(file.filename or "upload", data, client)
+        r = services.upload(file.filename or "upload", data)
         return UploadOut(
             doc_id=r.doc_id,
             status=r.status,
@@ -81,8 +78,8 @@ def create_app(services: Services) -> FastAPI:
         )
 
     @app.delete("/api/documents/{doc_id}", status_code=204)
-    def delete(doc_id: str, x_admin_token: str | None = Header(default=None)) -> Response:
-        services.delete(doc_id, x_admin_token)
+    def delete(doc_id: str) -> Response:
+        services.delete(doc_id)
         return Response(status_code=204)
 
     @app.get("/api/status")

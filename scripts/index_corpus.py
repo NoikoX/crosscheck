@@ -5,7 +5,8 @@ Usage (local Qdrant in Docker for experiments; name the index after its model):
         --index-name paragraph__large --qdrant-url http://localhost:6333
 
 Without --index-name the index is named after the strategy ("paragraph"), which is
-what the deployed app uses. Re-running is safe: unchanged documents are skipped.
+what the app serves (config app.index_name). Re-running is safe: unchanged documents
+are skipped.
 """
 
 import argparse

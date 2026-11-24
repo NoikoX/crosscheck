@@ -21,15 +21,13 @@ class ConfigError(RuntimeError):
 
 
 class Secrets(BaseSettings):
-    """API keys and credentials. Field names map to upper-case env vars."""
+    """API keys and the Qdrant address. Field names map to upper-case env vars."""
 
     model_config = SettingsConfigDict(extra="ignore")
 
     gemini_api_key: SecretStr
     openai_api_key: SecretStr
-    qdrant_url: str
-    qdrant_api_key: SecretStr
-    admin_token: SecretStr
+    qdrant_url: str = "http://localhost:6333"  # docker compose sets http://qdrant:6333
 
 
 class ModelSpec(BaseModel):
@@ -113,19 +111,10 @@ class AgentConfig(BaseModel):
     max_sources: int
 
 
-class AppLimits(BaseModel):
-    ask_per_minute_per_client: int
-    ask_per_day_per_client: int
-    ask_per_day_total: int
-    uploads_per_day_per_client: int
-
-
 class AppSettings(BaseModel):
     index_name: str
-    retrieval_overrides: dict = {}
     default_mode: Literal["agent", "baseline"]
     max_upload_mb: float
-    limits: AppLimits
 
 
 class LocalModelsConfig(BaseModel):

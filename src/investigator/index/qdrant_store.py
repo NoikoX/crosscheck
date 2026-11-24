@@ -23,11 +23,7 @@ class IndexMismatchError(RuntimeError):
 
 
 def connect(secrets: Secrets, timeout: int = 10) -> QdrantClient:
-    return QdrantClient(
-        url=secrets.qdrant_url,
-        api_key=secrets.qdrant_api_key.get_secret_value(),
-        timeout=timeout,
-    )
+    return QdrantClient(url=secrets.qdrant_url, timeout=timeout)
 
 
 def chunks_collection(strategy: str) -> str:
@@ -45,7 +41,8 @@ def registry_point_id(doc_id: str) -> str:
 def copy_collection(
     source: QdrantClient, src: str, target: QdrantClient, dst: str, batch: int = 256
 ) -> int:
-    """Copy a collection (vectors, payloads, metadata, payload indexes), e.g. local -> cloud.
+    """Copy a collection (vectors, payloads, metadata, payload indexes), e.g. the corpus
+    index into the golden index.
 
     Re-uses already computed embeddings instead of paying to embed again. The
     target collection is replaced. Returns the number of points copied.
@@ -121,7 +118,6 @@ def ensure_collections(
             metadata={**expected, "chunking_strategy": strategy},
         )
         # Indexes for the filters the registry uses (delete by doc_id, drop old versions).
-        # Qdrant Cloud may also refuse filters on fields that have no index.
         client.create_payload_index(chunks, "doc_id", models.PayloadSchemaType.KEYWORD)
         client.create_payload_index(chunks, "version", models.PayloadSchemaType.INTEGER)
 

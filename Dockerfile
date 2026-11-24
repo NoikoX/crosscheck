@@ -17,9 +17,8 @@ COPY src ./src
 COPY config ./config
 RUN uv sync --locked --no-dev
 
-# Download the ONNX models into the image: the free host's disk is wiped on
-# every restart, so downloading at startup would repeat on every cold start.
+# Download the ONNX models into the image, so a container starts without downloading.
 RUN python -m investigator.retrieval.local_models
 
-# Render sets PORT; 10000 is its default.
-CMD ["sh", "-c", "uvicorn investigator.api.main:build_app --factory --host 0.0.0.0 --port ${PORT:-10000}"]
+EXPOSE 8000
+CMD ["uvicorn", "investigator.api.main:build_app", "--factory", "--host", "0.0.0.0", "--port", "8000"]

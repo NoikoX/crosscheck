@@ -13,23 +13,25 @@ from investigator.retrieval.local_models import load_local_models
 from investigator.retrieval.rerank import CrossEncoderReranker
 from investigator.retrieval.search import HybridRetriever
 
+NO_RERANK = {"rerank": False, "selection": "topk"}
+
 
 def make_parts(
-    generator: str, index: str, qdrant_url: str = "http://localhost:6333", deployed: bool = False
+    generator: str, index: str, qdrant_url: str = "http://localhost:6333", no_rerank: bool = False
 ):
     """(gateway, retriever, judge_gateway, llm_config) for one generator setting.
 
     generator "gemini" uses the configured roles; any key of llm.comparison_generators
     ("nano", "mini") runs the planner, answer and grader roles on that model instead
     (the LLM comparison). The judge always uses the configured judge model.
-    deployed=True applies app.retrieval_overrides, i.e. evaluates what the live demo runs.
+    no_rerank=True drops the cross-encoder and coverage selection (hybrid fusion, top-k).
     """
     cfg, secrets = load_config(), load_secrets()
     llm_cfg = cfg.llm
     if generator != "gemini":
         spec = cfg.llm.comparison_generators[generator]
         llm_cfg = cfg.llm.model_copy(update={"planner": spec, "answer": spec, "grader": spec})
-    retrieval = with_overrides(cfg.retrieval, cfg.app.retrieval_overrides if deployed else {})
+    retrieval = with_overrides(cfg.retrieval, NO_RERANK if no_rerank else {})
     local = load_local_models(
         cfg.local_models.model_copy(update={"threads": None}), with_reranker=retrieval.rerank
     )

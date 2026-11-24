@@ -11,7 +11,7 @@ All numbers come from committed result files in `eval/results/` and can be repro
 | Biggest single lever | the **generator model**: on the same retrieval, correctness ranged from 0.48 (gpt-5-nano) to 0.93 (Gemini Flash-Lite) |
 | Where it fails | for the baseline with Gemini, **every failure was a retrieval miss** (the needed paragraph never reached the model); the agent fixed those misses but made 3 decision errors instead; with gpt-5-mini, most failures were **decisions** (answering unanswerable questions from its own memory, mislabelling contradictions) |
 | What the agent adds | same overall score as the baseline with Gemini (0.929 each) but a different profile: it **flagged all 6 contradictions** (baseline 4/6) because its second search round retrieved the evidence the baseline missed (evidence recall 0.977 vs 0.931), while it **lost 2 bridge questions** to decision errors; ~6× the LLM calls |
-| Live demo without the reranker | **no loss on the golden set**: 39/42, same as with the reranker (the reranker was dropped to fit the 512 MB host) |
+| Without the reranker | **no loss on the golden set**: 39/42, same as with the reranker |
 
 ## 2. Setup
 
@@ -71,7 +71,7 @@ Generators: Gemini 3.5 Flash-Lite (planner, answer) and 3.1 Flash-Lite (grader) 
 | agent + gpt-5-nano | 0.548 (0.40–0.69) | 0.89 | 0.44 | 0.38 | 1.00 | 0.17 | 0.25 | 0.29 / 1.00 | 5.4 |
 | baseline + gpt-5-nano | 0.476 (0.33–0.62) | 0.89 | 0.33 | 0.38 | 1.00 | 0.00 | 0.00 | 0.22 / 1.00 | 0.95 |
 | **agent + Gemini** ¹ | **0.929** (0.81–0.98) | 1.00 | 0.67 | 1.00 | 1.00 | **1.00** | 1.00 | 0.86 / 1.00 | 5.8 |
-| baseline + Gemini, **deployed retrieval** (no reranker) | **0.929** (0.81–0.98) | 1.00 | 0.89 | 1.00 | 1.00 | 0.67 | 1.00 | 0.75 / 1.00 | 1.0 |
+| baseline + Gemini, **no reranker** (`--no-rerank`) | **0.929** (0.81–0.98) | 1.00 | 0.89 | 1.00 | 1.00 | 0.67 | 1.00 | 0.75 / 1.00 | 1.0 |
 
 ¹ During this run Google returned "503 UNAVAILABLE: model overloaded" for `gemini-3.1-flash-lite` 47 times; after four attempts each, the gateway handed the **grader role** (grading and claim extraction) to the gpt-5-mini fallback 48 times, affecting 25 of 42 questions. Planning and answering stayed on Gemini 3.5 Flash-Lite. This is the fallback path working as designed, but it means this row's grader is mixed.
 
@@ -81,7 +81,7 @@ Grounding: the judge found **97–100 % of claims supported** by their cited pas
 
 With 42 questions one question is 2.4 points and the intervals above overlap for every pair except Gemini vs nano: **the model ranking is clear, the baseline-vs-agent difference is not statistically established at this size.** Agent and baseline with Gemini tie at 39/42 but fail on different questions (section 5).
 
-**Deployed setting.** The live demo runs without the cross-encoder (memory limit). On the golden set this made no difference: 39/42 with and without it; the failures are the same three questions (G01, G28, G29), with G01 now answered with a "not stated" text instead of a refusal status.
+**Without the reranker.** Hybrid fusion + top-k, no cross-encoder and no coverage selection (the lighter setting for small machines). On the golden set this made no difference: 39/42 with and without it; the failures are the same three questions (G01, G28, G29), with G01 now answered with a "not stated" text instead of a refusal status.
 
 ## 5. Failure analysis
 
@@ -136,7 +136,7 @@ All three are the **unnamed bridge entity** problem from section 3. The model be
 - **LLM judge:** gpt-5-mini also produced the "mini" answers (self-grading risk). The headline uses the judge only for answer equivalence; string metrics (contains, F1, citations) are reported next to it. The judge never rejected an answer that contained the gold string; in every configuration its only disagreements with "contains" (2–3 per run) were answers it accepted although the string did not match, such as "Phil Mogg" for the gold "Phillip John Mogg" or a paraphrase of "killed her abusive husband", which is the judge's purpose.
 - **Synthetic conflicts are simple:** one changed number in a restated sentence. Real conflicting sources are messier.
 - **HotpotQA noise:** some gold answers are odd (one golden question was dropped for that reason).
-- **The deployed demo differs:** it runs without the reranker to fit Render's 512 MB (see `docs/DEPLOYMENT.md`); measured on the golden set it scores the same (39/42). Without reranker scores the pre-LLM refusal rule "best passage below `min_relevance`" cannot fire (`rag/sufficiency.py`), so in the demo refusals come only from the post-LLM rules (model says insufficient, or no valid citation). In the deployed-setting run these still refused all 6 unanswerable questions.
+- **Without the reranker** the pre-LLM refusal rule "best passage below `min_relevance`" cannot fire (`rag/sufficiency.py`), so refusals come only from the post-LLM rules (model says insufficient, or no valid citation). In the `--no-rerank` run these still refused all 6 unanswerable questions.
 - **Provider outages affect runs:** in the agent + Gemini run the grader partly ran on the fallback model (see the footnote in section 4).
 - **Provider variability:** Gemini latency varied 20–50× between two days; latency figures describe the evaluation days only.
 

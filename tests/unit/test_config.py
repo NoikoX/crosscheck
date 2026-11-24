@@ -54,6 +54,12 @@ def test_secrets_read_from_environment(clean_env):
     assert "value-OPENAI_API_KEY" not in repr(secrets)
 
 
+def test_qdrant_url_defaults_to_local_qdrant(clean_env):
+    clean_env.setenv("GEMINI_API_KEY", "x")
+    clean_env.setenv("OPENAI_API_KEY", "x")
+    assert load_secrets(env_file=None).qdrant_url == "http://localhost:6333"
+
+
 def test_missing_secret_gives_clear_error(clean_env):
     for name in SECRET_VARS:
         if name != "GEMINI_API_KEY":

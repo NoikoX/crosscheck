@@ -31,6 +31,8 @@ All model names below are **config values**, not code. They may change; `config/
 
 **Superseded in M12:** Gradio was replaced by a static HTML page and the live demo runs without the cross-encoder, both to fit 512 MB (see the memory fix under D11). The diagram below is the original plan.
 
+**Superseded again (2026-11):** the hosted deployment was retired. Crosscheck now runs locally against a local Qdrant, with the full evaluated retrieval setup (reranker and coverage selection on); visitor limits and the admin token were removed with it. What follows in D1 about Render, Qdrant Cloud and the keep-alive job is history.
+
 **Why:** With OpenAI embeddings, the server only holds BM25 tokenization, a small ONNX cross-encoder, and the app — no PyTorch. All state lives in Qdrant Cloud, so the ephemeral disk does not matter.
 
 **Architecture:**
