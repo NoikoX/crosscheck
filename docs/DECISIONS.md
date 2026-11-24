@@ -503,6 +503,30 @@ All settings at decay ≥ 0.8 are within one question of each other; I kept the 
 
 ---
 
+## D14. Tracing: OpenTelemetry spans, viewed in Arize Phoenix
+
+**Problem.** Explaining one slow or wrong answer meant reading `logs/llm_calls.jsonl` inside the container and matching lines by time. A 132 s agent answer turned out to be Gemini returning 503 four times per call before the fallback; that took a manual investigation.
+
+| Option | Verdict |
+|---|---|
+| LangSmith | hosted: needs an account and sends every prompt and document out |
+| Langfuse (self-hosted) | several services to run (database, queue, analytics store) |
+| **Arize Phoenix** (chosen) | one container, receives standard OpenTelemetry (OTLP), understands OpenInference span kinds (LLM, retriever, reranker), keeps data local |
+| Auto-instrumentation of LangChain | would trace the chat-model calls, but not what matters here: the gateway's cache hits, retries and fallback, the retrieval stages and the agent steps |
+
+**Spans** (`tracing.py`, written by hand with OpenInference attribute names): one `question` span per request (question, answer, status, mode); one `agent.<step>` span per agent step (output = its trace entry); one `retrieval` span per search (query, sub-queries, every returned passage with its score and score parts) with a child span per stage (embed, search, rerank, links, select, from the timings the retriever already measured); one `llm.<role>` span per gateway call (messages, model, tokens, cost, cache hit, attempts, fallback; a failed model before the fallback is a span event).
+
+**Details that mattered.**
+- The web server resumes a streamed answer from different threads, so the `question` span is made current only while the stream computes its next event (attached and detached in the same thread), never across a `yield`; a test drives the stream from a thread pool and checks the parent links.
+- FastAPI 0.162 traces every HTTP request by itself once a tracer provider exists, which made the health check (every 10 s) the most common trace; its built-in tracing is off.
+- Off unless `PHOENIX_COLLECTOR_ENDPOINT` is set; without a provider every span is a no-op. Spans are batched and retried, so a missing Phoenix never slows a question.
+
+**Compose:** Phoenix `version-22.0.1`, data in a volume. That image turns login on by default and then rejects traces without an API key created in its UI. For this local setup login is **off**, the port is published on `127.0.0.1` only, and Phoenix's usage analytics are off. Trade-off: anyone with access to this computer can read every trace, including prompts and document text.
+
+**Cost:** Phoenix adds a 1.45 GB image and ~480 MB of memory (app ~390 MB, Qdrant ~210 MB, measured idle after a few questions).
+
+---
+
 ## Hand-written by me (not delegated to libraries)
 
 Hybrid fusion (RRF, weighted) · coverage-aware ranking · title links · dedup · contradiction grouping · sufficiency/refusal rules · citation verification · LLM gateway policy (cache, limiter, retry, fallback, cost) · all evaluation metrics.

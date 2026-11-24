@@ -30,6 +30,7 @@ from crosscheck.retrieval.fusion import reciprocal_rank_fusion, weighted_fusion
 from crosscheck.retrieval.links import TitleIndex
 from crosscheck.retrieval.ranking import relevance, select_top_k, select_with_coverage
 from crosscheck.retrieval.rerank import Reranker
+from crosscheck.tracing import retrieval_attributes, stage_span, tracer
 
 
 @dataclass
@@ -62,17 +63,25 @@ class HybridRetriever:
         self.titles = TitleIndex(client, index_name) if cfg.links.enabled else None
 
     def search(self, query: str, subqueries: list[str] | None = None) -> RetrievalResult:
+        with tracer.start_as_current_span("retrieval") as span:
+            result = self._search(query, subqueries or [])
+            span.set_attributes(retrieval_attributes(query, subqueries or [], result.chunks))
+            return result
+
+    def _search(self, query: str, subqueries: list[str]) -> RetrievalResult:
         cfg = self.cfg
         timings: dict[str, float] = {}
-        clock = time.perf_counter()
+        clock, clock_ns = time.perf_counter(), time.time_ns()
 
         def lap(name: str) -> None:
-            nonlocal clock
-            now = time.perf_counter()
+            """Time the stage that just ended, and record it as a span."""
+            nonlocal clock, clock_ns
+            now, now_ns = time.perf_counter(), time.time_ns()
             timings[name] = round((now - clock) * 1000, 1)
-            clock = now
+            stage_span(name, clock_ns, now_ns)
+            clock, clock_ns = now, now_ns
 
-        queries = [query, *(subqueries or [])]
+        queries = [query, *subqueries]
         vectors = (
             self.dense.embed_queries(queries) if cfg.mode != "sparse" else [None] * len(queries)
         )

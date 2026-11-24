@@ -47,6 +47,9 @@ def create_app(services: Services) -> FastAPI:
     app = FastAPI(
         title="Crosscheck",
         description="Multi-hop question answering over documents, with citations.",
+        # FastAPI traces every HTTP request once a tracer provider exists, including the
+        # health check every 10 s. Each question is traced by our own spans (tracing.py).
+        telemetry={"tracing": False, "operation_spans": False},
     )
     app.state.services = services
 

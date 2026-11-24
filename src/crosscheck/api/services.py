@@ -13,7 +13,8 @@ from qdrant_client import QdrantClient
 from crosscheck.config import AppConfig, AppSettings, Secrets
 from crosscheck.index.registry import DocumentIndex, IngestResult
 from crosscheck.ingestion.loaders import EmptyDocumentError, UnsupportedFormatError, load_bytes
-from crosscheck.rag.schemas import RAGAnswer, Step
+from crosscheck.rag.schemas import RAGAnswer, Step, final_answer
+from crosscheck.tracing import setup_tracing, traced_question
 
 
 class ServiceError(Exception):
@@ -50,14 +51,13 @@ class Services:
     extra_status: dict = field(default_factory=dict)
 
     def ask(self, question: str, mode: str) -> RAGAnswer:
-        question = self._checked(question, mode)
-        return self.systems[mode].answer(question)
+        return final_answer(self.ask_stream(question, mode))
 
     def ask_stream(self, question: str, mode: str) -> Iterator[Step | RAGAnswer]:
-        """The steps as they happen, ending with the answer. Checks the request first,
-        so a bad one fails before anything is streamed."""
+        """The steps as they happen, ending with the answer, traced as one question.
+        Checks the request first, so a bad one fails before anything is streamed."""
         question = self._checked(question, mode)
-        return self.systems[mode].stream(question)
+        return traced_question(self.systems[mode].stream(question), question, mode)
 
     def _checked(self, question: str, mode: str) -> str:
         question = (question or "").strip()
@@ -100,6 +100,7 @@ class Services:
             "memory_mb": round(rss_mb()),
             "default_mode": self.settings.default_mode,
             "rerank": self.extra_status.get("rerank"),
+            "tracing": bool(self.extra_status.get("tracing")),
             "llm_calls": usage.calls if usage else 0,
             "llm_cached_calls": usage.cached_calls if usage else 0,
             "llm_cost_usd": round(usage.cost_usd, 4) if usage else 0.0,
@@ -119,6 +120,7 @@ def build_services(cfg: AppConfig, secrets: Secrets) -> Services:
     from crosscheck.retrieval.rerank import CrossEncoderReranker
     from crosscheck.retrieval.search import HybridRetriever
 
+    tracing = setup_tracing(secrets.phoenix_collector_endpoint)
     client = connect(secrets)
     embedder = make_openai_embedder(secrets, cfg.embeddings)
     local = load_local_models(cfg.local_models, with_reranker=cfg.retrieval.rerank)
@@ -154,5 +156,5 @@ def build_services(cfg: AppConfig, secrets: Secrets) -> Services:
         index=index,
         systems=systems,
         settings=cfg.app,
-        extra_status={"gateway": gateway, "rerank": cfg.retrieval.rerank},
+        extra_status={"gateway": gateway, "rerank": cfg.retrieval.rerank, "tracing": tracing},
     )

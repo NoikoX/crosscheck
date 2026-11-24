@@ -309,6 +309,7 @@ async function loadStatus() {
     for (const line of [
       `Qdrant: ${s.qdrant}`, `Memory: ${s.memory_mb} MB`, `Default mode: ${s.default_mode}`,
       `Reranker: ${s.rerank ? "on" : "off"}`,
+      `Tracing: ${s.tracing ? "on (Arize Phoenix, http://localhost:6006 with docker compose)" : "off"}`,
       `LLM calls since start: ${s.llm_calls} (${s.llm_cached_calls} from cache), cost $${s.llm_cost_usd}`,
     ]) ul.appendChild(el("li", line));
     $("status").replaceChildren(ul);

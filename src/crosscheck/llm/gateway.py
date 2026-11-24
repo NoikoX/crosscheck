@@ -29,6 +29,7 @@ from crosscheck.llm.errors import LLMError
 from crosscheck.llm.pricing import Pricing
 from crosscheck.llm.ratelimit import RateLimiter
 from crosscheck.llm.retry import RetryPolicy, call_with_retries
+from crosscheck.tracing import llm_input_attributes, llm_result_attributes, tracer
 
 Role = Literal["planner", "answer", "grader", "fallback", "judge"]
 NO_FALLBACK: set[str] = {"judge", "fallback"}
@@ -94,14 +95,25 @@ class LLMGateway:
             specs.append(self.cfg.fallback)
 
         last_error: LLMError | None = None
-        for i, spec in enumerate(specs):
-            try:
-                return self._invoke_model(role, spec, messages, schema, tools, fell_back=i > 0)
-            except LLMError as err:
-                last_error = err
-                self._log({"role": role, "model": spec.name, "error": type(err).__name__,
-                           "detail": str(err)[:300]})  # fmt: skip
-        raise last_error
+        with tracer.start_as_current_span(
+            f"llm.{role}", attributes=llm_input_attributes(role, messages)
+        ) as span:
+            for i, spec in enumerate(specs):
+                try:
+                    r = self._invoke_model(role, spec, messages, schema, tools, fell_back=i > 0)
+                except LLMError as err:
+                    last_error = err
+                    span.add_event("model failed", {"model": spec.name, "error": repr(err)[:300]})
+                    self._log({"role": role, "model": spec.name, "error": type(err).__name__,
+                               "detail": str(err)[:300]})  # fmt: skip
+                    continue
+                if r.parsed is not None:
+                    output = r.parsed.model_dump_json()
+                else:
+                    output = r.text or json.dumps(r.tool_calls)
+                span.set_attributes(llm_result_attributes(r, output))
+                return r
+            raise last_error
 
     def _invoke_model(self, role, spec, messages, schema, tools, fell_back) -> LLMResult:
         request = {

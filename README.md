@@ -18,7 +18,7 @@ Ask *"Which Emmett's Mark actor also played in the HBO series The Wire?"* and th
 ## Architecture
 
 ```
-Browser ─► FastAPI (REST API + static page) ─► service layer (validation, limits, permissions)
+Browser ─► FastAPI (REST API, streamed steps, static page) ─► service layer (validation)
               │
               ├─ Agent (LangGraph): plan → search (tool call) → grade → search again? → extract claims → answer
               ├─ Baseline: search → answer
@@ -28,6 +28,7 @@ Browser ─► FastAPI (REST API + static page) ─► service layer (validation
               └─ LLM gateway: cache, rate limits, retry/backoff, fallback, cost log
                      Gemini 3.5/3.1 Flash-Lite (free tier) ─ fallback gpt-5-mini
 Qdrant: chunks + document registry                GitHub Actions: CI on every push
+Tracing: every question, agent step, search stage and LLM call as OpenTelemetry spans ─► Arize Phoenix
 ```
 
 | Layer | Files | Notes |
@@ -36,6 +37,7 @@ Qdrant: chunks + document registry                GitHub Actions: CI on every pu
 | Index | `index/registry.py`, `qdrant_store.py` | add / update / delete with versioned, idempotent writes; collections remember their embedding model |
 | Retrieval | `retrieval/fusion.py`, `ranking.py`, `links.py`, `search.py` | **hand-written** RRF and weighted fusion, coverage-aware selection (MMR + sub-question coverage), title links for bridge questions, cross-encoder reranking |
 | LLM | `llm/gateway.py`, `retry.py`, `ratelimit.py`, `errors.py` | **hand-written** error classification (retry / quota / fatal), backoff with jitter, per-model rate limits, SQLite cache |
+| Tracing | `tracing.py` | OpenTelemetry spans with OpenInference names: question → agent steps → searches (passages, scores, per-stage timing) → LLM calls (tokens, cost, cache hit, retries, fallback); viewed in Arize Phoenix |
 | RAG | `rag/baseline.py`, `citations.py`, `sufficiency.py` | structured answers with source labels; citation verification and refusal rules in code |
 | Agent | `agent/graph.py`, `nodes.py`, `contradiction.py` | LangGraph state machine; nodes are plain functions; contradictions detected in code from extracted claims |
 | Evaluation | `evaluation/*`, `scripts/run_*_eval.py` | **hand-written** metrics, golden set, LLM judge, record/replay prompt regression tests |
@@ -57,11 +59,11 @@ Requirements: Docker, an OpenAI API key (embeddings) and a Gemini API key (free 
 
 ```bash
 cp .env.example .env                                     # fill in the two API keys
-docker compose up -d --build                             # Qdrant + the app
+docker compose up -d --build                             # Qdrant, the app, Phoenix (tracing)
 docker compose exec app python scripts/quickstart.py     # index a 500-question sample (~2 min, < $0.10)
 ```
 
-Then open http://localhost:8000; the script prints a few questions to try.
+Then open http://localhost:8000; the script prints a few questions to try. Every question's trace (steps, searches with their passages, LLM calls with tokens and cost) appears in Phoenix at http://localhost:6006, which is reachable from this computer only and has no login.
 
 ## Development
 

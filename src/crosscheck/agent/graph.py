@@ -25,15 +25,14 @@ from crosscheck.agent.nodes import (
 from crosscheck.agent.state import AgentState
 from crosscheck.rag.baseline import elapsed_ms
 from crosscheck.rag.schemas import RAGAnswer, Step, final_answer
+from crosscheck.tracing import traced_node
 
 
 def build_graph(deps: Deps):
     graph = StateGraph(AgentState)
-    graph.add_node("plan", partial(plan_node, deps=deps))
-    graph.add_node("retrieve", partial(retrieve_node, deps=deps))
-    graph.add_node("grade", partial(grade_node, deps=deps))
-    graph.add_node("extract", partial(extract_node, deps=deps))
-    graph.add_node("answer", partial(answer_node, deps=deps))
+    for name, node in [("plan", plan_node), ("retrieve", retrieve_node), ("grade", grade_node),
+                       ("extract", extract_node), ("answer", answer_node)]:  # fmt: skip
+        graph.add_node(name, traced_node(name, partial(node, deps=deps)))
 
     graph.add_edge(START, "plan")
     graph.add_edge("plan", "retrieve")

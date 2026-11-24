@@ -1,8 +1,9 @@
-# Crosscheck and its vector database.
+# Crosscheck, its vector database and its tracing dashboard.
 #
 #   docker compose up -d --build                            # start (first build downloads models)
 #   docker compose exec app python scripts/quickstart.py    # index a sample (~2 min, < $0.10)
-#   open http://localhost:8000
+#   open http://localhost:8000                              # the app
+#   open http://localhost:6006                              # traces of every question (Phoenix)
 
 name: crosscheck
 
@@ -18,15 +19,29 @@ services:
       timeout: 3s
       retries: 20
 
+  phoenix:  # Arize Phoenix: receives OpenTelemetry traces (OTLP/HTTP) and shows them
+    image: arizephoenix/phoenix:version-22.0.1
+    # Published on this computer only: with login off, anyone who can reach the port can
+    # read every trace (questions, prompts, document text).
+    ports: ["127.0.0.1:6006:6006"]
+    environment:
+      PHOENIX_ENABLE_AUTH: "false"  # the image turns login on by default; local use only
+      PHOENIX_TELEMETRY_ENABLED: "false"  # no usage analytics sent to Arize
+      PHOENIX_WORKING_DIR: /mnt/data  # traces survive restarts (SQLite in the volume)
+    volumes: [phoenix_data:/mnt/data]
+
   app:
     build: .
     env_file: .env  # GEMINI_API_KEY, OPENAI_API_KEY (copy .env.example)
     environment:
       QDRANT_URL: http://qdrant:6333  # the service name inside the compose network
+      PHOENIX_COLLECTOR_ENDPOINT: http://phoenix:6006
     ports: ["8000:8000"]
     depends_on:
       qdrant:
         condition: service_healthy
+      phoenix:
+        condition: service_started  # spans are batched and retried, so no health wait
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
       interval: 10s
@@ -36,3 +51,4 @@ services:
 
 volumes:
   qdrant_storage:
+  phoenix_data:

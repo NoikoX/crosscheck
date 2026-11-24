@@ -21,13 +21,14 @@ class ConfigError(RuntimeError):
 
 
 class Secrets(BaseSettings):
-    """API keys and the Qdrant address. Field names map to upper-case env vars."""
+    """API keys and service addresses. Field names map to upper-case env vars."""
 
     model_config = SettingsConfigDict(extra="ignore")
 
     gemini_api_key: SecretStr
     openai_api_key: SecretStr
     qdrant_url: str = "http://localhost:6333"  # docker compose sets http://qdrant:6333
+    phoenix_collector_endpoint: str | None = None  # tracing is on only if set (compose sets it)
 
 
 class ModelSpec(BaseModel):

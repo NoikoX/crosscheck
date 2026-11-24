@@ -21,6 +21,10 @@ PARAGRAPHS = {
 
 @pytest.fixture(scope="module")
 def setup():
+    return build_index()
+
+
+def build_index():
     client = QdrantClient(":memory:")
     embedder = HashEmbedder()
     ensure_collections(client, "paragraph", embedder.model, embedder.dimensions)
