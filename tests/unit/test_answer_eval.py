@@ -1,7 +1,7 @@
-from investigator.evaluation.answer_eval import evaluate_item, item_correct, summarize
-from investigator.evaluation.judge import ClaimVerdict, Verdict, judge_prompt, supported_share
-from investigator.llm.gateway import LLMResult
-from investigator.rag.schemas import Citation, RAGAnswer
+from crosscheck.evaluation.answer_eval import evaluate_item, item_correct, summarize
+from crosscheck.evaluation.judge import ClaimVerdict, Verdict, judge_prompt, supported_share
+from crosscheck.llm.gateway import LLMResult
+from crosscheck.rag.schemas import Citation, RAGAnswer
 
 
 def source(label, doc_id, title="T", text="text"):

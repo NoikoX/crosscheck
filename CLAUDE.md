@@ -1,4 +1,4 @@
-# AI Investigation Engine
+# Crosscheck
 
 Decisions: `docs/DECISIONS.md` (do not contradict it without asking).
 

@@ -1,15 +1,15 @@
 import pytest
 from qdrant_client import QdrantClient
 
-from investigator.config import load_config
-from investigator.index.qdrant_store import (
+from crosscheck.config import load_config
+from crosscheck.index.qdrant_store import (
     IndexMismatchError,
     copy_collection,
     ensure_collections,
 )
-from investigator.index.registry import DocumentIndex
-from investigator.ingestion.chunking import chunk_id_for
-from investigator.ingestion.documents import Document, Section
+from crosscheck.index.registry import DocumentIndex
+from crosscheck.ingestion.chunking import chunk_id_for
+from crosscheck.ingestion.documents import Document, Section
 from tests.fakes import FakeSparse, HashEmbedder
 
 CFG = load_config()

@@ -5,8 +5,8 @@ from collections import Counter
 
 import pytest
 
-from investigator.config import PROJECT_ROOT
-from investigator.ingestion.loaders import upload_doc_id
+from crosscheck.config import PROJECT_ROOT
+from crosscheck.ingestion.loaders import upload_doc_id
 
 GOLDEN = PROJECT_ROOT / "eval" / "golden"
 ITEMS = [

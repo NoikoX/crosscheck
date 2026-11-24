@@ -1,7 +1,7 @@
 import pytest
 
-from investigator.config import load_config
-from investigator.ingestion.chunking import (
+from crosscheck.config import load_config
+from crosscheck.ingestion.chunking import (
     chunk_document,
     paragraph_chunks,
     recursive_chunks,
@@ -9,7 +9,7 @@ from investigator.ingestion.chunking import (
     split_sentences,
     window_starts,
 )
-from investigator.ingestion.documents import Document, Section
+from crosscheck.ingestion.documents import Document, Section
 
 CFG = load_config().chunking
 

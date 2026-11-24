@@ -1,15 +1,15 @@
 import pytest
 
-from investigator.index.embeddings import EmbeddingError
-from investigator.llm.errors import LLMQuotaExceeded
-from investigator.llm.gateway import LLMResult
-from investigator.rag.baseline import BaselineRAG
-from investigator.rag.citations import verify_citations
-from investigator.rag.prompts import PROMPT_VERSION
-from investigator.rag.schemas import Claim, LLMAnswer
-from investigator.rag.sufficiency import check_before_llm, decide_after_llm
-from investigator.retrieval.candidate import Candidate
-from investigator.retrieval.search import RetrievalResult
+from crosscheck.index.embeddings import EmbeddingError
+from crosscheck.llm.errors import LLMQuotaExceeded
+from crosscheck.llm.gateway import LLMResult
+from crosscheck.rag.baseline import BaselineRAG
+from crosscheck.rag.citations import verify_citations
+from crosscheck.rag.prompts import PROMPT_VERSION
+from crosscheck.rag.schemas import Claim, LLMAnswer
+from crosscheck.rag.sufficiency import check_before_llm, decide_after_llm
+from crosscheck.retrieval.candidate import Candidate
+from crosscheck.retrieval.search import RetrievalResult
 
 # ---- citation verification ------------------------------------------------
 

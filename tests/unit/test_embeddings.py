@@ -3,9 +3,9 @@ from types import SimpleNamespace
 import openai
 import pytest
 
-from investigator.config import load_config
-from investigator.index.embeddings import EmbeddingError, OpenAIEmbedder
-from investigator.llm.retry import RetryPolicy
+from crosscheck.config import load_config
+from crosscheck.index.embeddings import EmbeddingError, OpenAIEmbedder
+from crosscheck.llm.retry import RetryPolicy
 
 CFG = load_config().embeddings.model_copy(update={"batch_size": 2, "dimensions": 3})
 POLICY = RetryPolicy(max_attempts=3, backoff_base_s=1.0, backoff_max_s=5.0)

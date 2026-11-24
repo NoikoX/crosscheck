@@ -1,6 +1,6 @@
 import pytest
 
-from investigator.data.hotpotqa import build, sample_indices, sha256_file, write_jsonl
+from crosscheck.data.hotpotqa import build, sample_indices, sha256_file, write_jsonl
 
 
 def record(qid, paragraphs, facts):

@@ -1,8 +1,8 @@
 import pydantic
 import pytest
 
-from investigator.config import load_config
-from investigator.evaluation.retrieval_eval import (
+from crosscheck.config import load_config
+from crosscheck.evaluation.retrieval_eval import (
     CachedQueryEmbedder,
     CachedReranker,
     apply_overrides,

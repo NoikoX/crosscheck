@@ -18,7 +18,7 @@ COPY config ./config
 RUN uv sync --locked --no-dev
 
 # Download the ONNX models into the image, so a container starts without downloading.
-RUN python -m investigator.retrieval.local_models
+RUN python -m crosscheck.retrieval.local_models
 
 EXPOSE 8000
-CMD ["uvicorn", "investigator.api.main:build_app", "--factory", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "crosscheck.api.main:build_app", "--factory", "--host", "0.0.0.0", "--port", "8000"]

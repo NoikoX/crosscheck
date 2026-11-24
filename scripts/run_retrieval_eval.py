@@ -17,19 +17,19 @@ from datetime import UTC, datetime
 import yaml
 from qdrant_client import QdrantClient
 
-from investigator.config import PROJECT_ROOT, load_config, load_secrets
-from investigator.evaluation.retrieval_eval import (
+from crosscheck.config import PROJECT_ROOT, load_config, load_secrets
+from crosscheck.evaluation.retrieval_eval import (
     CachedQueryEmbedder,
     CachedReranker,
     apply_overrides,
     evaluate_question,
     summarize,
 )
-from investigator.index.embeddings import make_openai_embedder
-from investigator.index.sparse import BM25Encoder
-from investigator.retrieval.local_models import load_local_models
-from investigator.retrieval.rerank import CrossEncoderReranker
-from investigator.retrieval.search import HybridRetriever
+from crosscheck.index.embeddings import make_openai_embedder
+from crosscheck.index.sparse import BM25Encoder
+from crosscheck.retrieval.local_models import load_local_models
+from crosscheck.retrieval.rerank import CrossEncoderReranker
+from crosscheck.retrieval.search import HybridRetriever
 
 RESULTS_DIR = PROJECT_ROOT / "eval" / "results"
 TABLE_COLUMNS = ["recall@2", "recall@5", "recall@10", "full@2", "full@5", "full@10", "rr",

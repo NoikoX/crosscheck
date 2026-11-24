@@ -8,9 +8,9 @@ behaviour the prompt regression test will hold the code to.
 
 import json
 
-from investigator.config import PROJECT_ROOT
-from investigator.evaluation.replay import RecordingGateway, RecordingRetriever, outcome
-from investigator.evaluation.systems import make_parts, make_system
+from crosscheck.config import PROJECT_ROOT
+from crosscheck.evaluation.replay import RecordingGateway, RecordingRetriever, outcome
+from crosscheck.evaluation.systems import make_parts, make_system
 
 IDS = ["G01", "G11", "G19", "G26", "G32", "G36"]  # bridge, comparison, unanswerable,
 # contradictory, injection, simple: one per category

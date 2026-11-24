@@ -1,8 +1,8 @@
 import pytest
 
-from investigator.config import CoverageConfig
-from investigator.retrieval.candidate import Candidate
-from investigator.retrieval.ranking import cosine, select_top_k, select_with_coverage
+from crosscheck.config import CoverageConfig
+from crosscheck.retrieval.candidate import Candidate
+from crosscheck.retrieval.ranking import cosine, select_top_k, select_with_coverage
 
 CFG = CoverageConfig(
     w_ce=0.6,

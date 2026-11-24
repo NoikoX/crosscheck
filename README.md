@@ -1,4 +1,4 @@
-# AI Investigation Engine
+# Crosscheck
 
 [![CI](https://github.com/NoikoX/crosscheck/actions/workflows/ci.yml/badge.svg)](https://github.com/NoikoX/crosscheck/actions/workflows/ci.yml)
 
@@ -70,7 +70,7 @@ uv run python scripts/index_corpus.py --strategy paragraph --embedder production
 Serve the app (uses the Qdrant from `QDRANT_URL`; `app.index_name` in `config/config.yaml` picks the collection):
 
 ```bash
-uv run uvicorn investigator.api.main:build_app --factory --port 8000
+uv run uvicorn crosscheck.api.main:build_app --factory --port 8000
 ```
 
 Evaluate:
@@ -98,7 +98,7 @@ uv run python scripts/run_answer_eval.py --system agent --generator gemini
 ## Repository layout
 
 ```
-src/investigator/   application code (see the architecture table)
+src/crosscheck/   application code (see the architecture table)
 scripts/            dataset build, indexing, evaluations, golden set, cloud copy
 config/             config.yaml, pricing.yaml
 eval/               golden set, synthetic documents, evaluation configs and results

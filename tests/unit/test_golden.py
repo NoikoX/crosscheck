@@ -1,6 +1,6 @@
 import pytest
 
-from investigator.evaluation.golden import (
+from crosscheck.evaluation.golden import (
     INJECTION_MARKER,
     altered_value,
     contradicting_text,

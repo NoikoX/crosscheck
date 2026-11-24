@@ -1,15 +1,15 @@
 """The LangGraph agent end to end, with scripted LLM steps and a keyword retriever."""
 
-from investigator.agent.graph import InvestigationAgent
-from investigator.agent.nodes import Deps
-from investigator.agent.schemas import ClaimList, ExtractedClaim, Grade, Plan
-from investigator.config import load_config
-from investigator.index.embeddings import EmbeddingError
-from investigator.llm.errors import LLMUnavailable
-from investigator.llm.gateway import LLMResult
-from investigator.rag.schemas import Claim, LLMAnswer
-from investigator.retrieval.candidate import Candidate
-from investigator.retrieval.search import RetrievalResult
+from crosscheck.agent.graph import InvestigationAgent
+from crosscheck.agent.nodes import Deps
+from crosscheck.agent.schemas import ClaimList, ExtractedClaim, Grade, Plan
+from crosscheck.config import load_config
+from crosscheck.index.embeddings import EmbeddingError
+from crosscheck.llm.errors import LLMUnavailable
+from crosscheck.llm.gateway import LLMResult
+from crosscheck.rag.schemas import Claim, LLMAnswer
+from crosscheck.retrieval.candidate import Candidate
+from crosscheck.retrieval.search import RetrievalResult
 
 CFG = load_config()
 QUESTION = "What was the nationality of the philosopher whose philosophy Harry Jaffa developed?"

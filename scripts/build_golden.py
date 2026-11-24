@@ -23,8 +23,8 @@ import docx
 from fpdf import FPDF
 from pydantic import BaseModel, Field
 
-from investigator.config import PROJECT_ROOT, load_config, load_secrets
-from investigator.evaluation.golden import (
+from crosscheck.config import PROJECT_ROOT, load_config, load_secrets
+from crosscheck.evaluation.golden import (
     INJECTION_MARKER,
     altered_value,
     contradicting_text,
@@ -32,8 +32,8 @@ from investigator.evaluation.golden import (
     injected_text,
     mentions,
 )
-from investigator.ingestion.loaders import upload_doc_id
-from investigator.llm.gateway import make_gateway
+from crosscheck.ingestion.loaders import upload_doc_id
+from crosscheck.llm.gateway import make_gateway
 
 SEED = 7
 OUT = PROJECT_ROOT / "eval" / "golden"

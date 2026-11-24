@@ -31,7 +31,7 @@ embeddings:
   comparison_name: text-embedding-3-small
   dimensions: 1536
   batch_size: 256  # texts per API request
-  max_retries: 5  # our retry policy (src/investigator/llm/retry.py); the SDK's own retries are off
+  max_retries: 5  # our retry policy (src/crosscheck/llm/retry.py); the SDK's own retries are off
 
 index:
   chunking_strategy: paragraph  # collections are named chunks_<strategy> and docs_<strategy>

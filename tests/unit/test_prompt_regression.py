@@ -14,14 +14,14 @@ import json
 
 import pytest
 
-from investigator.agent import prompts as agent_prompts
-from investigator.agent import schemas as agent_schemas
-from investigator.config import PROJECT_ROOT
-from investigator.evaluation import judge
-from investigator.evaluation.replay import ReplayGateway, ReplayRetriever, outcome
-from investigator.evaluation.systems import make_system
-from investigator.rag import prompts as rag_prompts
-from investigator.rag.schemas import LLMAnswer
+from crosscheck.agent import prompts as agent_prompts
+from crosscheck.agent import schemas as agent_schemas
+from crosscheck.config import PROJECT_ROOT
+from crosscheck.evaluation import judge
+from crosscheck.evaluation.replay import ReplayGateway, ReplayRetriever, outcome
+from crosscheck.evaluation.systems import make_system
+from crosscheck.rag import prompts as rag_prompts
+from crosscheck.rag.schemas import LLMAnswer
 
 # version -> fingerprint. When you change a prompt: bump its version, run the test,
 # paste the new fingerprint here, and re-record the cassette (scripts/record_replay.py).

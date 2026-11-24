@@ -1,6 +1,6 @@
 import pytest
 
-from investigator.config import (
+from crosscheck.config import (
     PROJECT_ROOT,
     ConfigError,
     Secrets,

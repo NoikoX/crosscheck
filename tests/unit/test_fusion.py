@@ -1,6 +1,6 @@
 import pytest
 
-from investigator.retrieval.fusion import (
+from crosscheck.retrieval.fusion import (
     min_max_normalize,
     reciprocal_rank_fusion,
     weighted_fusion,

@@ -9,7 +9,7 @@ reproducible and shows exactly what the review changed.
 
 import json
 
-from investigator.config import PROJECT_ROOT
+from crosscheck.config import PROJECT_ROOT
 
 GOLDEN = PROJECT_ROOT / "eval" / "golden"
 

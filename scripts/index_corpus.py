@@ -16,12 +16,12 @@ import time
 from fastembed import SparseTextEmbedding
 from qdrant_client import QdrantClient
 
-from investigator.config import PROJECT_ROOT, load_config, load_secrets
-from investigator.index.embeddings import make_openai_embedder
-from investigator.index.qdrant_store import connect, ensure_collections
-from investigator.index.registry import DocumentIndex
-from investigator.index.sparse import BM25Encoder
-from investigator.ingestion.loaders import load_corpus_record
+from crosscheck.config import PROJECT_ROOT, load_config, load_secrets
+from crosscheck.index.embeddings import make_openai_embedder
+from crosscheck.index.qdrant_store import connect, ensure_collections
+from crosscheck.index.registry import DocumentIndex
+from crosscheck.index.sparse import BM25Encoder
+from crosscheck.ingestion.loaders import load_corpus_record
 
 BATCH_DOCS = 1024  # documents per progress step (add_many batches embedding calls inside)
 

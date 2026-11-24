@@ -1,4 +1,4 @@
-from investigator.ingestion.dedup import content_hash, fact_tokens, normalize_text, same_facts
+from crosscheck.ingestion.dedup import content_hash, fact_tokens, normalize_text, same_facts
 
 
 def test_fact_tokens_are_numbers_and_names():

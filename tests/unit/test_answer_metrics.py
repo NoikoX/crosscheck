@@ -1,6 +1,6 @@
 import pytest
 
-from investigator.evaluation.answer_metrics import (
+from crosscheck.evaluation.answer_metrics import (
     citation_precision,
     citation_recall,
     contains_answer,

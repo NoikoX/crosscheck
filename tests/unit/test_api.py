@@ -2,13 +2,13 @@ import pytest
 from fastapi.testclient import TestClient
 from qdrant_client import QdrantClient
 
-from investigator.api.main import create_app
-from investigator.api.services import Services
-from investigator.config import load_config
-from investigator.index.qdrant_store import ensure_collections
-from investigator.index.registry import DocumentIndex
-from investigator.ingestion.documents import Document, Section
-from investigator.rag.schemas import Citation, RAGAnswer
+from crosscheck.api.main import create_app
+from crosscheck.api.services import Services
+from crosscheck.config import load_config
+from crosscheck.index.qdrant_store import ensure_collections
+from crosscheck.index.registry import DocumentIndex
+from crosscheck.ingestion.documents import Document, Section
+from crosscheck.rag.schemas import Citation, RAGAnswer
 from tests.fakes import FakeSparse, HashEmbedder
 
 CFG = load_config()

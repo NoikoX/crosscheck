@@ -1,6 +1,6 @@
 import pytest
 
-from investigator.evaluation.metrics import (
+from crosscheck.evaluation.metrics import (
     RetrievedChunk,
     full_support_at_k,
     mean,

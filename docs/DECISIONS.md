@@ -1,4 +1,4 @@
-# Design Decisions — AI Investigation Engine
+# Design Decisions — Crosscheck
 
 Status: accepted 2026-10-27.
 Each decision lists options, the choice, why, and trade-offs.

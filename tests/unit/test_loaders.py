@@ -4,7 +4,7 @@ import docx
 import pytest
 from fpdf import FPDF
 
-from investigator.ingestion.loaders import (
+from crosscheck.ingestion.loaders import (
     EmptyDocumentError,
     UnsupportedFormatError,
     load_bytes,

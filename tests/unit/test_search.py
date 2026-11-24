@@ -1,11 +1,11 @@
 import pytest
 from qdrant_client import QdrantClient
 
-from investigator.config import load_config
-from investigator.index.qdrant_store import IndexMismatchError, ensure_collections
-from investigator.index.registry import DocumentIndex
-from investigator.ingestion.documents import Document, Section
-from investigator.retrieval.search import HybridRetriever
+from crosscheck.config import load_config
+from crosscheck.index.qdrant_store import IndexMismatchError, ensure_collections
+from crosscheck.index.registry import DocumentIndex
+from crosscheck.ingestion.documents import Document, Section
+from crosscheck.retrieval.search import HybridRetriever
 from tests.fakes import FakeReranker, FakeSparse, HashEmbedder
 
 CFG = load_config()

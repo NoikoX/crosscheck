@@ -9,8 +9,8 @@ import platform
 
 from datasets import load_dataset
 
-from investigator.config import PROJECT_ROOT, load_config
-from investigator.data.hotpotqa import build, sample_indices, sha256_file, write_jsonl
+from crosscheck.config import PROJECT_ROOT, load_config
+from crosscheck.data.hotpotqa import build, sample_indices, sha256_file, write_jsonl
 
 DATA_DIR = PROJECT_ROOT / "data"
 

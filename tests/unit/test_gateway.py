@@ -3,12 +3,12 @@ import json
 import pytest
 from pydantic import BaseModel
 
-from investigator.config import ModelSpec, load_config
-from investigator.llm.backends import RawResponse, to_langchain
-from investigator.llm.cache import ResponseCache, cache_key
-from investigator.llm.errors import LLMQuotaExceeded, LLMUnavailable
-from investigator.llm.gateway import LLMGateway
-from investigator.llm.pricing import Pricing
+from crosscheck.config import ModelSpec, load_config
+from crosscheck.llm.backends import RawResponse, to_langchain
+from crosscheck.llm.cache import ResponseCache, cache_key
+from crosscheck.llm.errors import LLMQuotaExceeded, LLMUnavailable
+from crosscheck.llm.gateway import LLMGateway
+from crosscheck.llm.pricing import Pricing
 
 # Distinct model names per role, so a scripted backend can be picked by name.
 CFG = load_config().llm.model_copy(

@@ -13,17 +13,17 @@ import json
 
 from qdrant_client import QdrantClient
 
-from investigator.config import PROJECT_ROOT, load_config, load_secrets
-from investigator.index.embeddings import make_openai_embedder
-from investigator.index.qdrant_store import (
+from crosscheck.config import PROJECT_ROOT, load_config, load_secrets
+from crosscheck.index.embeddings import make_openai_embedder
+from crosscheck.index.qdrant_store import (
     chunks_collection,
     copy_collection,
     registry_collection,
 )
-from investigator.index.registry import DocumentIndex
-from investigator.index.sparse import BM25Encoder
-from investigator.ingestion.loaders import load_bytes
-from investigator.retrieval.local_models import load_local_models
+from crosscheck.index.registry import DocumentIndex
+from crosscheck.index.sparse import BM25Encoder
+from crosscheck.ingestion.loaders import load_bytes
+from crosscheck.retrieval.local_models import load_local_models
 
 GOLDEN = PROJECT_ROOT / "eval" / "golden"
 

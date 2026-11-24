@@ -3,7 +3,7 @@
 import pytest
 from langchain_core.exceptions import ModelAuthenticationError, ModelRateLimitError
 
-from investigator.llm.errors import (
+from crosscheck.llm.errors import (
     LLMBadOutput,
     LLMFatalError,
     LLMQuotaExceeded,
@@ -11,8 +11,8 @@ from investigator.llm.errors import (
     classify,
     retry_after_seconds,
 )
-from investigator.llm.ratelimit import RateLimiter
-from investigator.llm.retry import RetryPolicy, backoff_delay, call_with_retries
+from crosscheck.llm.ratelimit import RateLimiter
+from crosscheck.llm.retry import RetryPolicy, backoff_delay, call_with_retries
 
 
 class HTTPError(Exception):

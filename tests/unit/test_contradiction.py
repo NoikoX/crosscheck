@@ -1,5 +1,5 @@
-from investigator.agent.contradiction import find_conflicts, merge_evidence, normalize
-from investigator.retrieval.candidate import Candidate
+from crosscheck.agent.contradiction import find_conflicts, merge_evidence, normalize
+from crosscheck.retrieval.candidate import Candidate
 
 
 def claim(subject, attribute, value, source, single_valued=True):

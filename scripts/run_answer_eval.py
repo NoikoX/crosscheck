@@ -14,11 +14,11 @@ import json
 import subprocess
 from datetime import UTC, datetime
 
-from investigator.config import PROJECT_ROOT
-from investigator.evaluation.answer_eval import evaluate_item, summarize
-from investigator.evaluation.judge import JUDGE_PROMPT_VERSION
-from investigator.evaluation.systems import make_parts, make_system
-from investigator.rag.prompts import PROMPT_VERSION
+from crosscheck.config import PROJECT_ROOT
+from crosscheck.evaluation.answer_eval import evaluate_item, summarize
+from crosscheck.evaluation.judge import JUDGE_PROMPT_VERSION
+from crosscheck.evaluation.systems import make_parts, make_system
+from crosscheck.rag.prompts import PROMPT_VERSION
 
 RESULTS = PROJECT_ROOT / "eval" / "results"
 COLUMNS = ["correct", "status_correct", "contains", "f1", "judge_correct", "supported_claims",
