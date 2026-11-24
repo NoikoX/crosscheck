@@ -4,7 +4,7 @@ The LLM only extracts claims as (subject, attribute, value, source,
 single_valued). Deciding whether two claims conflict is done here, deterministically:
 
   1. keep only single-valued properties: two different birth dates conflict, two
-     different films an actor appeared in do not (found live in M9: "John Doman /
+     different films an actor appeared in do not (found in a live test: "John Doman /
      actor in" = "Emmett's Mark" and "The Wire" was wrongly flagged)
   2. normalize subject, attribute and value (case, punctuation, articles, spacing)
   3. group claims by (subject, attribute)

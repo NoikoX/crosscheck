@@ -3,8 +3,8 @@
 Production entry point:
     uvicorn crosscheck.api.main:build_app --factory
 
-The page (ui/static/index.html) is plain HTML + JavaScript calling the REST API.
-It replaced Gradio in M12: Gradio cost ~55 MB on a 512 MB host that ran out of memory.
+The page (ui/static/index.html) is plain HTML + JavaScript calling the REST API:
+one file and no UI framework in memory (Gradio, used at first, cost ~55 MB).
 """
 
 import json

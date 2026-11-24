@@ -18,7 +18,7 @@ def test_mentions_whole_phrase_only():
 
 
 def test_mentions_ignores_punctuation():
-    # Regression (M11, G20): the hyphenated spelling hid a second source.
+    # Regression (golden question G20): the hyphenated spelling hid a second source.
     assert mentions('known as the "Not Ready for Prime-Time Players"', "Prime Time Players")
     assert mentions("based in Washington, D.C.", "Washington D.C")
     assert not mentions("anything", "")

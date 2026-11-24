@@ -3,7 +3,7 @@
 # embedder ("production" = config embeddings.name, now text-embedding-3-large;
 # "comparison" = embeddings.comparison_name, now text-embedding-3-small), and overrides
 # of the `retrieval` section of config/config.yaml. Unlisted settings keep config values.
-# The M6 stages/chunking/tuning grids ran with -small, before production switched to -large.
+# The stages, chunking and tuning grids ran with -small, before production switched to -large.
 
 stages:  # chunking A + text-embedding-3-small: which retrieval stage helps?
   - {name: dense, index: paragraph__small, embedder: comparison, overrides: {mode: dense, rerank: false, selection: topk}}

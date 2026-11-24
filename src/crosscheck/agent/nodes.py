@@ -87,7 +87,7 @@ def plan_node(state: AgentState, deps: Deps) -> dict:
 def retrieve_node(state: AgentState, deps: Deps) -> dict:
     """The LLM chooses searches by calling the search_documents tool; code runs them.
 
-    All of a hop's queries go into ONE coverage-aware search (M5): the question is the
+    All of a hop's queries go into ONE coverage-aware search: the question is the
     main query and the tool calls are its sub-queries, so the selection step can reward
     a passage for covering a sub-query that nothing else covers yet.
     """

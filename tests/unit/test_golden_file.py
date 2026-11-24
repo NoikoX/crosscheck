@@ -1,4 +1,4 @@
-"""The committed golden set meets the task's requirements and is internally consistent."""
+"""The committed golden set has the planned mix of questions and is internally consistent."""
 
 import json
 from collections import Counter

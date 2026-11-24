@@ -26,7 +26,7 @@ def mentions(text: str, phrase: str) -> bool:
     """Whole-phrase match ignoring case and punctuation ("1945" does not match "19450").
 
     Punctuation is ignored because an exact match missed a hyphenated spelling in
-    M11: G20's answer "Prime Time Players" also appeared as "Prime-Time Players",
+    the evaluation: G20's answer "Prime Time Players" also appeared as "Prime-Time Players",
     so a question built as unanswerable was in fact answerable.
     """
     target = _words(phrase)

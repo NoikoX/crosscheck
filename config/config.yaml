@@ -6,8 +6,8 @@ llm:
   planner: {provider: gemini, name: gemini-3.5-flash-lite, temperature: 0.0}
   answer: {provider: gemini, name: gemini-3.5-flash-lite, temperature: 0.0}
   grader: {provider: gemini, name: gemini-3.1-flash-lite, temperature: 0.0}  # own free quota
-  # Fallback was gpt-5-nano until M11, where nano refused 21-27 of 43 golden questions
-  # (7 should be refused); gpt-5-mini is the safety net now. Only used when Gemini fails.
+  # Only used when Gemini fails. Not gpt-5-nano: on the golden set nano refused 21-27
+  # questions where 6 should be refused.
   fallback: {provider: openai, name: gpt-5-mini, temperature: null, reasoning_effort: minimal}
   judge: {provider: openai, name: gpt-5-mini, temperature: null, reasoning_effort: low}  # eval only
   # Offline LLM comparison only: run the planner, answer and grader roles on one of these.
@@ -25,7 +25,7 @@ llm:
 
 embeddings:
   provider: openai
-  # Production model. Chosen in M6: beat -small by ~10 points Full@5 on dev and test.
+  # Production model: beat -small by ~10 points Full@5 on dev and test.
   name: text-embedding-3-large
   # Offline embedding comparison only: same vector size, so only the model differs.
   comparison_name: text-embedding-3-small
@@ -37,9 +37,9 @@ index:
   chunking_strategy: paragraph  # collections are named chunks_<strategy> and docs_<strategy>
   near_duplicate_threshold: 0.95  # cosine similarity above which a new chunk is not indexed again
 
-retrieval:  # every switch here is an evaluation configuration (see docs/DECISIONS.md D3-D5)
+retrieval:  # every switch here is an evaluation configuration (docs/DECISIONS.md sections 3-6)
   mode: hybrid  # dense | sparse | hybrid
-  fusion: weighted  # rrf | weighted. M6: weighted beat RRF on dev and test
+  fusion: weighted  # rrf | weighted. Weighted beat RRF on dev and test
   rrf_k: 60  # RRF constant: score = sum of 1 / (rrf_k + rank)
   dense_weight: 0.5  # weighted fusion only: alpha * dense + (1 - alpha) * bm25
   candidates_per_list: 50  # top hits taken from each search list
@@ -51,9 +51,8 @@ retrieval:  # every switch here is an evaluation configuration (see docs/DECISIO
     w_ce: 0.6  # cross-encoder relevance
     w_rrf: 0.4  # fused hybrid score
     w_cov: 0.3  # bonus for covering a sub-question not yet covered
-    # Penalty x max cosine similarity to chunks already selected. Dev tuning (M6, no
-    # sub-questions): 0.0 > 0.15 > 0.3, because the two gold paragraphs of a question are
-    # often similar to each other. Revisit with the agent's sub-questions (M11).
+    # Penalty x max cosine similarity to chunks already selected. Dev tuning: 0.0 > 0.15
+    # > 0.3, because the two gold paragraphs of a question are often similar to each other.
     redundancy_lambda: 0.0
     max_chunks_per_doc: 2
     covers_top_n: 5  # a chunk "covers" a sub-question if it ranks this high for it
@@ -69,8 +68,8 @@ retrieval:  # every switch here is an evaluation configuration (see docs/DECISIO
     decay: 0.8  # a linked chunk's fused score = its parent's x decay
 
 rag:
-  # Refuse without asking the LLM if the best reranker score (0..1) is below this.
-  # Starting value; to be tuned on dev / golden questions (M10-M11).
+  # Refuse without asking the LLM if the best reranker score (0..1) is below this. Set by
+  # hand: in checks, unrelated questions scored 0.0001-0.001 and answerable ones 0.8-1.0.
   min_relevance: 0.05
 
 agent:
@@ -89,7 +88,7 @@ local_models:  # ONNX models run in-process via fastembed (no PyTorch)
   sparse: Qdrant/bm25
   reranker: Xenova/ms-marco-MiniLM-L-6-v2
   # Passages scored per model call. fastembed's default (64) put all 30 candidates in one
-  # batch padded to the longest (up to 512 tokens): peak 1,073 MB, OOM on the 512 MB host.
+  # batch padded to the longest (up to 512 tokens): peak 1,073 MB, out of memory in a 512 MB container.
   # Batch 4: 286 MB peak, same scores (each pair is scored independently).
   rerank_batch_size: 4
 

@@ -1,5 +1,5 @@
-"""Prompts. PROMPT_VERSION is recorded with every answer and will be pinned by
-the prompt regression tests (M11), so any wording change is deliberate and visible.
+"""Prompts. PROMPT_VERSION is recorded with every answer and pinned by the prompt
+regression tests, so any wording change is deliberate and visible.
 (The LLM cache needs no version: its key already contains the full prompt text.)"""
 
 PROMPT_VERSION = "answer-v1"
