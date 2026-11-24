@@ -6,7 +6,7 @@ from crosscheck.llm.gateway import LLMResult
 from crosscheck.rag.baseline import BaselineRAG
 from crosscheck.rag.citations import verify_citations
 from crosscheck.rag.prompts import PROMPT_VERSION
-from crosscheck.rag.schemas import Claim, LLMAnswer
+from crosscheck.rag.schemas import Claim, LLMAnswer, RAGAnswer
 from crosscheck.rag.sufficiency import check_before_llm, decide_after_llm
 from crosscheck.retrieval.candidate import Candidate
 from crosscheck.retrieval.search import RetrievalResult
@@ -120,6 +120,23 @@ def test_answer_with_citations_mapped_to_chunks():
     system = gateway.calls[0]["messages"][0]["content"]
     assert "[S1] Emmett's Mark" in system and "[S2] John Doman" in system
     assert gateway.calls[0]["schema"] is LLMAnswer and gateway.calls[0]["role"] == "answer"
+
+
+def test_stream_reports_search_and_answer_steps_then_the_answer():
+    *steps, last = rag().stream("Which Emmett's Mark actor was in The Wire?")
+    assert [(s.name, s.phase) for s in steps] == [
+        ("retrieve", "start"), ("retrieve", "done"), ("answer", "start"), ("answer", "done")
+    ]  # fmt: skip
+    assert steps[1].detail["found"] == ["Emmett's Mark", "John Doman"]
+    assert steps[3].detail["status"] == "answered" and steps[3].detail["ms"] >= 0
+    assert isinstance(last, RAGAnswer) and last.answer == "John Doman"
+
+
+def test_stream_of_an_early_refusal_has_no_answer_step():
+    low = [chunk(1, "Seine", "A river.", ce=0.01)]
+    *steps, last = rag(FakeRetriever(low)).stream("Who won the 2030 World Cup?")
+    assert [s.name for s in steps] == ["retrieve", "retrieve"]
+    assert last.status == "insufficient_evidence"
 
 
 def test_low_relevance_refuses_without_calling_the_llm():

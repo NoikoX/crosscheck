@@ -7,7 +7,7 @@ from crosscheck.config import load_config
 from crosscheck.index.embeddings import EmbeddingError
 from crosscheck.llm.errors import LLMUnavailable
 from crosscheck.llm.gateway import LLMResult
-from crosscheck.rag.schemas import Claim, LLMAnswer
+from crosscheck.rag.schemas import Claim, LLMAnswer, RAGAnswer
 from crosscheck.retrieval.candidate import Candidate
 from crosscheck.retrieval.search import RetrievalResult
 
@@ -132,6 +132,23 @@ def test_bridge_question_takes_a_second_hop_and_answers():
     # What hop 1 found is shown to the model choosing hop 2's searches.
     hop2_prompt = [c for c in gateway.calls if c["key"] == ("planner", "tools")][1]
     assert "Leo Strauss" in hop2_prompt["messages"][1]["content"]
+
+
+def test_stream_reports_each_step_as_it_starts_and_finishes():
+    events = list(agent(ScriptedGateway(script()))[0].stream(QUESTION))
+    *step_events, last = events
+    assert isinstance(last, RAGAnswer) and last.answer == "German-American"
+    assert [(s.name, s.phase) for s in step_events] == [
+        (name, phase)
+        for name in ["plan", "retrieve", "grade", "retrieve", "grade", "extract", "answer"]
+        for phase in ["start", "done"]
+    ]
+    starts = [s.detail for s in step_events if s.name == "retrieve" and s.phase == "start"]
+    assert starts == [{"round": 1}, {"round": 2}]
+    done = {s.detail["step"]: s.detail for s in step_events if s.phase == "done"}
+    assert done["retrieve-2"]["queries"] == ["Leo Strauss nationality"]
+    assert done["grade-1"]["missing"] == "the philosopher's nationality"
+    assert all(d["ms"] >= 0 for d in done.values())
 
 
 def test_stops_after_max_hops_even_if_still_insufficient():

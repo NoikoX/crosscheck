@@ -4,6 +4,7 @@ Validation lives here, once, so the HTTP layer stays thin. Errors carry the
 HTTP status the API should return.
 """
 
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from typing import Protocol
 
@@ -12,7 +13,7 @@ from qdrant_client import QdrantClient
 from crosscheck.config import AppConfig, AppSettings, Secrets
 from crosscheck.index.registry import DocumentIndex, IngestResult
 from crosscheck.ingestion.loaders import EmptyDocumentError, UnsupportedFormatError, load_bytes
-from crosscheck.rag.schemas import RAGAnswer
+from crosscheck.rag.schemas import RAGAnswer, Step
 
 
 class ServiceError(Exception):
@@ -34,6 +35,8 @@ class TooLarge(ServiceError):
 class QA(Protocol):
     def answer(self, question: str) -> RAGAnswer: ...
 
+    def stream(self, question: str) -> Iterator[Step | RAGAnswer]: ...
+
 
 MAX_QUESTION_CHARS = 500
 
@@ -47,12 +50,22 @@ class Services:
     extra_status: dict = field(default_factory=dict)
 
     def ask(self, question: str, mode: str) -> RAGAnswer:
+        question = self._checked(question, mode)
+        return self.systems[mode].answer(question)
+
+    def ask_stream(self, question: str, mode: str) -> Iterator[Step | RAGAnswer]:
+        """The steps as they happen, ending with the answer. Checks the request first,
+        so a bad one fails before anything is streamed."""
+        question = self._checked(question, mode)
+        return self.systems[mode].stream(question)
+
+    def _checked(self, question: str, mode: str) -> str:
         question = (question or "").strip()
         if not 3 <= len(question) <= MAX_QUESTION_CHARS:
             raise BadRequest(f"Questions must be 3-{MAX_QUESTION_CHARS} characters long.")
         if mode not in self.systems:
             raise BadRequest(f"Unknown mode '{mode}'. Use one of: {', '.join(self.systems)}.")
-        return self.systems[mode].answer(question)
+        return question
 
     def upload(self, filename: str, data: bytes) -> IngestResult:
         max_bytes = int(self.settings.max_upload_mb * 1024 * 1024)

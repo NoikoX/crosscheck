@@ -7,6 +7,8 @@ LangGraph runs the nodes, passes the state between them and follows the
 conditional edge; the nodes themselves are plain functions in nodes.py.
 """
 
+import time
+from collections.abc import Iterator
 from functools import partial
 
 from langgraph.graph import END, START, StateGraph
@@ -21,7 +23,8 @@ from crosscheck.agent.nodes import (
     route_after_grade,
 )
 from crosscheck.agent.state import AgentState
-from crosscheck.rag.schemas import RAGAnswer
+from crosscheck.rag.baseline import elapsed_ms
+from crosscheck.rag.schemas import RAGAnswer, Step, final_answer
 
 
 def build_graph(deps: Deps):
@@ -52,4 +55,25 @@ class InvestigationAgent:
         self.graph = build_graph(deps)
 
     def answer(self, question: str) -> RAGAnswer:
-        return self.graph.invoke({"question": question})["result"]
+        return final_answer(self.stream(question))
+
+    def stream(self, question: str) -> Iterator[Step | RAGAnswer]:
+        """Each node as it starts and finishes (its trace entry), then the answer.
+
+        LangGraph's "tasks" stream reports a node's start (with its input state) and
+        its finish (with the keys it returned). If a node raises, the stream raises it
+        after its finish event, like invoke() would.
+        """
+        started: dict[str, float] = {}
+        for task in self.graph.stream({"question": question}, stream_mode="tasks"):
+            name = task["name"]
+            if "input" in task:  # the node starts
+                started[task["id"]] = time.perf_counter()
+                hop = task["input"].get("hop", 0)
+                yield Step(name, "start", {"round": hop + 1} if name == "retrieve" else {})
+            elif task["error"] is None:  # it finished; every node appends one trace entry
+                update = task["result"]
+                yield Step(name, "done", {**update["trace"][-1],
+                                          "ms": elapsed_ms(started.pop(task["id"]))})  # fmt: skip
+                if "result" in update:
+                    yield update["result"]

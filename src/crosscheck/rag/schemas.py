@@ -1,5 +1,6 @@
 """Structured output the LLM must return, and the answer the system returns."""
 
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from typing import Literal
 
@@ -52,3 +53,18 @@ class RAGAnswer:
     warnings: list[str] = field(default_factory=list)
     refusal_reason: str | None = None
     usage: dict = field(default_factory=dict)  # model, tokens, cost, latencies
+
+
+@dataclass
+class Step:
+    """Progress while a question is answered, streamed to the UI: a step started or finished."""
+
+    name: str  # plan, retrieve, grade, extract, answer
+    phase: Literal["start", "done"]
+    detail: dict = field(default_factory=dict)  # what the step did; "ms" once it is done
+
+
+def final_answer(events: Iterable["Step | RAGAnswer"]) -> RAGAnswer:
+    """Run a stream of steps to its end and return the answer it always ends with."""
+    *_, last = events
+    return last

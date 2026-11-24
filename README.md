@@ -11,7 +11,7 @@ Question answering over a large document collection that **links facts across do
 
 ## What it does
 
-Ask *"Which Emmett's Mark actor also played in the HBO series The Wire?"* and the system plans two steps (who is in Emmett's Mark; which of them was in The Wire), searches for each, checks whether the evidence covers both, searches again if not, and answers **"John Doman"** with each claim linked to the paragraph that states it. Ask about something the documents do not contain and it says so instead of guessing; give it two sources that disagree and it reports both.
+Ask *"Which Emmett's Mark actor also played in the HBO series The Wire?"* and the system plans two steps (who is in Emmett's Mark; which of them was in The Wire), searches for each, checks whether the evidence covers both, searches again if not, and answers **"John Doman"** with each claim linked to the paragraph that states it; the page shows each of these steps live while it runs. Ask about something the documents do not contain and it says so instead of guessing; give it two sources that disagree and it reports both.
 
 **Corpus:** 46,172 Wikipedia paragraphs from HotpotQA (5,000 seeded questions), plus any PDF, DOCX, HTML, Markdown or text file a user uploads.
 
@@ -39,7 +39,7 @@ Qdrant: chunks + document registry                GitHub Actions: CI on every pu
 | RAG | `rag/baseline.py`, `citations.py`, `sufficiency.py` | structured answers with source labels; citation verification and refusal rules in code |
 | Agent | `agent/graph.py`, `nodes.py`, `contradiction.py` | LangGraph state machine; nodes are plain functions; contradictions detected in code from extracted claims |
 | Evaluation | `evaluation/*`, `scripts/run_*_eval.py` | **hand-written** metrics, golden set, LLM judge, record/replay prompt regression tests |
-| API / UI | `api/*`, `ui/static/index.html` | REST endpoints, upload/list/delete documents, a plain HTML + JS page |
+| API / UI | `api/*`, `ui/static/index.html` | REST endpoints, upload/list/delete documents, progress streamed as server-sent events (`POST /api/ask/stream`: each step as it starts and finishes, then the verified answer), a plain HTML + JS page with a live step timeline |
 
 ## Results (details in the evaluation report)
 

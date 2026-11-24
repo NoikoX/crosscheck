@@ -1,3 +1,5 @@
+import json
+
 import pytest
 from fastapi.testclient import TestClient
 from qdrant_client import QdrantClient
@@ -8,7 +10,7 @@ from crosscheck.config import load_config
 from crosscheck.index.qdrant_store import ensure_collections
 from crosscheck.index.registry import DocumentIndex
 from crosscheck.ingestion.documents import Document, Section
-from crosscheck.rag.schemas import Citation, RAGAnswer
+from crosscheck.rag.schemas import Citation, RAGAnswer, Step
 from tests.fakes import FakeSparse, HashEmbedder
 
 CFG = load_config()
@@ -18,6 +20,11 @@ SOURCE = Citation("S1", "c1", "hp_1", "John Doman", "John Doman played Rawls in 
 class FixedQA:
     def __init__(self):
         self.questions = []
+
+    def stream(self, question):
+        yield Step("retrieve", "start")
+        yield Step("retrieve", "done", {"found": ["John Doman"], "ms": 1.0})
+        yield self.answer(question)
 
     def answer(self, question):
         self.questions.append(question)
@@ -125,6 +132,61 @@ def test_ask_baseline_mode(client, services):
 )
 def test_invalid_questions_are_rejected(client, body):
     assert client.post("/api/ask", json=body).status_code == 422
+
+
+def events(resp) -> list[tuple[str, dict]]:
+    """Parse a server-sent event stream into (event, data) pairs."""
+    out = []
+    for frame in resp.text.strip().split("\n\n"):
+        lines = dict(line.split(": ", 1) for line in frame.splitlines())
+        out.append((lines["event"], json.loads(lines["data"])))
+    return out
+
+
+def test_stream_sends_steps_then_the_answer(client, services):
+    resp = client.post("/api/ask/stream", json={"question": "Who played Rawls?"})
+    assert resp.status_code == 200 and resp.headers["content-type"].startswith("text/event-stream")
+    got = events(resp)
+    assert [e for e, _ in got] == ["step", "step", "answer"]
+    assert got[1][1] == {"step": "retrieve", "phase": "done",
+                         "detail": {"found": ["John Doman"], "ms": 1.0}}  # fmt: skip
+    answer = got[2][1]
+    assert answer["answer"] == "John Doman" and "llm_call_log" not in answer["usage"]
+    assert services.systems[CFG.app.default_mode].questions == ["Who played Rawls?"]
+
+
+def test_bad_stream_request_fails_before_streaming(client):
+    resp = client.post("/api/ask/stream", json={"question": "     "})  # blank after strip
+    assert resp.status_code == 400 and "3-500 characters" in resp.json()["detail"]
+
+
+def test_failure_while_streaming_arrives_as_an_error_event(services):
+    class Broken(FixedQA):
+        def stream(self, question):
+            yield Step("plan", "start")
+            raise RuntimeError("boom")
+
+    services.systems["agent"] = Broken()
+    resp = TestClient(create_app(services)).post(
+        "/api/ask/stream", json={"question": "Who played Rawls?", "mode": "agent"}
+    )
+    got = events(resp)
+    assert [e for e, _ in got] == ["step", "error"]
+    assert "boom" not in got[1][1]["detail"]  # internal errors are logged, not shown
+
+
+def test_stream_runs_the_real_langgraph_agent():
+    from tests.unit.test_agent import QUESTION, ScriptedGateway, agent, script
+
+    services = make_services()
+    services.systems["agent"] = agent(ScriptedGateway(script()))[0]
+    resp = TestClient(create_app(services)).post(
+        "/api/ask/stream", json={"question": QUESTION, "mode": "agent"}
+    )
+    got = events(resp)
+    steps = [(d["step"], d["phase"]) for e, d in got if e == "step"]
+    assert steps[:2] == [("plan", "start"), ("plan", "done")] and len(steps) == 14
+    assert got[-1][0] == "answer" and got[-1][1]["answer"] == "German-American"
 
 
 # ---- documents --------------------------------------------------------------------

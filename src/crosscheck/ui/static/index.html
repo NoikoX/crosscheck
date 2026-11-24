@@ -41,6 +41,15 @@
   th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
   code { font-size:.85em; }
   .hidden { display:none; }
+  .steps { list-style:none; padding:0; margin:0; }
+  .steps:not(:empty) { margin-bottom:12px; padding-bottom:8px; border-bottom:1px solid var(--line); }
+  .step { position:relative; padding:3px 0 3px 22px; }
+  .step::before { position:absolute; left:2px; content:"\2713"; color:var(--ok); }
+  .step.running::before { content:"\25CF"; color:var(--accent); animation:pulse 1s infinite; }
+  .step.failed::before { content:"\2717"; color:var(--bad); }
+  .step .time { color:var(--muted); font-size:.85rem; margin-left:8px; }
+  .step .detail { color:var(--muted); font-size:.88rem; }
+  @keyframes pulse { 50% { opacity:.25; } }
 </style>
 </head>
 <body>
@@ -68,7 +77,10 @@
         <button class="primary" id="ask">Ask</button>
       </div>
     </div>
-    <div class="card hidden" id="result"></div>
+    <div class="card hidden" id="result">
+      <ol class="steps" id="steps"></ol>
+      <div id="answer"></div>
+    </div>
   </section>
 
   <section id="tab-documents" class="hidden">
@@ -143,10 +155,72 @@ for (const q of EXAMPLES) {
   $("examples").appendChild(b);
 }
 
+// ---- live steps (POST /api/ask/stream sends server-sent events) ----
+const STEP_NAMES = { plan: "Planning the question", retrieve: "Searching the documents",
+  grade: "Checking whether the evidence is enough", extract: "Extracting claims, checking for conflicts",
+  answer: "Writing and verifying the answer" };
+let running = null;  // the step in progress: { row, started }
+setInterval(() => { if (running) running.row.querySelector(".time").textContent = duration(performance.now() - running.started); }, 250);
+
+function duration(ms) { return ms < 1000 ? Math.round(ms) + " ms" : (ms / 1000).toFixed(1) + " s"; }
+
+function describe(step, d) {
+  const titles = (list) => list.slice(0, 4).join(", ") + (list.length > 4 ? ", …" : "");
+  let text = "";
+  if (step === "plan") text = `${d.type} question` + (d.sub_questions?.length ? ": " + d.sub_questions.join(" · ") : "");
+  if (step === "retrieve") text = (d.queries ? "Searched: " + d.queries.join(" · ") + ". " : "") +
+    `Found ${d.found.length} passages` + (d.found.length ? ": " + titles(d.found) : "");
+  if (step === "grade") text = d.sufficient ? "Enough to answer" : "Missing: " + d.missing;
+  if (step === "extract") text = `${d.n_claims} claims, ` + (d.conflicts.length ? `${d.conflicts.length} possible conflict(s)` : "no conflicts");
+  if (step === "answer") text = STATUS[d.status] || d.status;
+  return text + (d.note ? " (" + d.note + ")" : "");
+}
+
+function onStep(s) {
+  if (s.phase === "start") {
+    const round = s.detail.round > 1 ? ` (round ${s.detail.round})` : "";
+    const row = el("li", null, "step running");
+    row.append(el("span", (STEP_NAMES[s.step] || s.step) + round), el("span", "", "time"), el("div", "", "detail"));
+    $("steps").appendChild(row);
+    running = { row, started: performance.now() };
+  } else if (running) {
+    running.row.classList.remove("running");
+    running.row.querySelector(".time").textContent = duration(s.detail.ms);
+    running.row.querySelector(".detail").textContent = describe(s.step, s.detail);
+    running = null;
+  }
+}
+
+async function askStream(question, mode) {
+  const resp = await fetch("/api/ask/stream", { method: "POST", headers: { "Content-Type": "application/json" },
+                                                body: JSON.stringify({ question, mode }) });
+  if (!resp.ok) {
+    const body = await resp.json().catch(() => null);
+    const detail = body && body.detail;
+    throw new Error(typeof detail === "string" ? detail : JSON.stringify(detail || resp.statusText));
+  }
+  const reader = resp.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = "";
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) throw new Error("The connection closed before the answer arrived.");
+    buffer += value;
+    let end;
+    while ((end = buffer.indexOf("\n\n")) >= 0) {
+      const frame = buffer.slice(0, end);
+      buffer = buffer.slice(end + 2);
+      const event = (frame.match(/^event: (.*)$/m) || [])[1];
+      const data = JSON.parse((frame.match(/^data: (.*)$/m) || [])[1]);
+      if (event === "step") onStep(data);
+      if (event === "error") throw new Error(data.detail);
+      if (event === "answer") return data;
+    }
+  }
+}
+
 function renderAnswer(a) {
-  const box = $("result");
+  const box = $("answer");
   box.replaceChildren();
-  box.classList.remove("hidden");
   box.appendChild(el("span", STATUS[a.status] || a.status, "badge " + a.status));
   box.appendChild(el("div", a.answer, "answer"));
   if (a.claims.length) {
@@ -157,9 +231,6 @@ function renderAnswer(a) {
   }
   if (a.refusal_reason) box.appendChild(el("div", "Why: " + a.refusal_reason, "note"));
   for (const w of a.warnings) box.appendChild(el("div", w, "note"));
-  if (a.usage && a.usage.hops) {
-    box.appendChild(el("div", `Searched in ${a.usage.hops} round(s): ` + JSON.stringify(a.usage.queries), "muted"));
-  }
   const cited = new Set(a.citations.map((c) => c.label));
   box.appendChild(el("h3", "Sources"));
   if (!a.retrieved.length) box.appendChild(el("div", "No sources retrieved.", "muted"));
@@ -177,13 +248,16 @@ async function ask() {
   const button = $("ask");
   button.disabled = true;
   button.textContent = "Thinking…";
+  $("steps").replaceChildren();
+  $("answer").replaceChildren();
+  $("result").classList.remove("hidden");
   try {
-    renderAnswer(await api("/api/ask", { method: "POST", headers: { "Content-Type": "application/json" },
-                                        body: JSON.stringify({ question, mode: $("mode").value }) }));
+    renderAnswer(await askStream(question, $("mode").value));
   } catch (err) {
-    $("result").replaceChildren(el("span", "Error", "badge error"), el("div", err.message));
-    $("result").classList.remove("hidden");
+    if (running) running.row.classList.replace("running", "failed");
+    $("answer").replaceChildren(el("span", "Error", "badge error"), el("div", err.message));
   } finally {
+    running = null;
     button.disabled = false;
     button.textContent = "Ask";
   }

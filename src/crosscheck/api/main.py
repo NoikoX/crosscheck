@@ -7,17 +7,39 @@ The page (ui/static/index.html) is plain HTML + JavaScript calling the REST API.
 It replaced Gradio in M12: Gradio cost ~55 MB on a 512 MB host that ran out of memory.
 """
 
+import json
+import logging
+from collections.abc import Iterator
 from pathlib import Path
 
 from fastapi import FastAPI, File, Request, Response, UploadFile
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 
 from crosscheck.api.health import peak_rss_mb, qdrant_is_reachable, rss_mb
 from crosscheck.api.schemas import AnswerOut, AskIn, DocumentPage, UploadOut
 from crosscheck.api.services import ServiceError, Services, build_services
 from crosscheck.config import load_config, load_secrets
+from crosscheck.rag.schemas import RAGAnswer, Step
 
 INDEX_HTML = Path(__file__).resolve().parents[1] / "ui" / "static" / "index.html"
+logger = logging.getLogger(__name__)
+
+
+def sse(event: str, data: dict) -> str:
+    """One server-sent event. json.dumps escapes newlines, so data stays on one line."""
+    return f"event: {event}\ndata: {json.dumps(data)}\n\n"
+
+
+def sse_events(events: Iterator[Step | RAGAnswer]) -> Iterator[str]:
+    try:
+        for e in events:
+            if isinstance(e, Step):
+                yield sse("step", {"step": e.name, "phase": e.phase, "detail": e.detail})
+            else:
+                yield sse("answer", AnswerOut.from_answer(e).model_dump())
+    except Exception:  # the 200 status is already sent, so report the failure as an event
+        logger.exception("Answering failed while streaming")
+        yield sse("error", {"detail": "Something went wrong while answering. Please try again."})
 
 
 def create_app(services: Services) -> FastAPI:
@@ -54,6 +76,18 @@ def create_app(services: Services) -> FastAPI:
     def ask(body: AskIn) -> AnswerOut:
         mode = body.mode or services.settings.default_mode
         return AnswerOut.from_answer(services.ask(body.question, mode))
+
+    @app.post("/api/ask/stream")
+    def ask_stream(body: AskIn) -> StreamingResponse:
+        """Server-sent events: `step` when a step starts or finishes, then `answer` (the
+        same body as /api/ask). A failure after streaming has begun arrives as `error`."""
+        mode = body.mode or services.settings.default_mode
+        events = services.ask_stream(body.question, mode)
+        return StreamingResponse(
+            sse_events(events),
+            media_type="text/event-stream",
+            headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+        )
 
     @app.get("/api/documents", response_model=DocumentPage)
     def list_documents(limit: int = 50, offset: str | None = None) -> DocumentPage:

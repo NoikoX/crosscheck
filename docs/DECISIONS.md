@@ -487,6 +487,22 @@ All settings at decay ≥ 0.8 are within one question of each other; I kept the 
 
 ---
 
+## D13. Streaming: progress events, not answer tokens
+
+**Problem.** An agent answer takes 5–7 LLM calls; on a slow provider day one call took 15–50 s, so a question could sit for minutes behind a "Thinking…" button with no sign of progress.
+
+| Option | Verdict |
+|---|---|
+| Stream the answer's tokens | the answer is structured JSON (status, claims with source labels) that code verifies before it is shown (citations, refusal, contradiction); streaming tokens would show text that may then be withdrawn |
+| WebSocket | two-way channel not needed; more code on both ends |
+| **Server-sent events with one event per step** (chosen) | one-way, plain HTTP, works with `fetch`; each step reports when it starts and what it did when it finishes; the verified answer is the last event |
+
+**How it works.** Both systems have `stream(question)`, which yields `Step` events (`plan`, `retrieve`, `grade`, `extract`, `answer`; phase `start` or `done`, with the step's trace entry and duration) and ends with the `RAGAnswer`. `answer()` runs `stream()` to its end, so every existing test and evaluation exercises the streaming code path. The agent's events come from LangGraph's `tasks` stream mode, which reports each node's start (with its input state, used for the search round number) and finish (with the keys it returned). `POST /api/ask/stream` sends them as `step` events and the final body of `/api/ask` as `answer`. The request is validated before streaming starts (errors keep their 400/422 status); a failure after that arrives as an `error` event with a generic message, since the 200 status is already sent. The page shows a step timeline with a running timer for the current step.
+
+**Trade-off:** no partial answer text appears early; the gain is that users see what the system is doing (and which step is slow), and nothing they see is later withdrawn.
+
+---
+
 ## Hand-written by me (not delegated to libraries)
 
 Hybrid fusion (RRF, weighted) · coverage-aware ranking · title links · dedup · contradiction grouping · sufficiency/refusal rules · citation verification · LLM gateway policy (cache, limiter, retry, fallback, cost) · all evaluation metrics.
