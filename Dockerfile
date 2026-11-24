@@ -9,13 +9,15 @@ ENV UV_COMPILE_BYTECODE=1 \
     MALLOC_ARENA_MAX=2 \
     PATH="/app/.venv/bin:$PATH"
 
-# Dependencies first, so code changes don't reinstall them.
+# Dependencies first, so code changes don't reinstall them. The "data" group is for
+# scripts/quickstart.py, which downloads a HotpotQA sample.
 COPY pyproject.toml uv.lock README.md ./
-RUN uv sync --locked --no-dev --no-install-project
+RUN uv sync --locked --no-dev --group data --no-install-project
 
 COPY src ./src
 COPY config ./config
-RUN uv sync --locked --no-dev
+COPY scripts ./scripts
+RUN uv sync --locked --no-dev --group data
 
 # Download the ONNX models into the image, so a container starts without downloading.
 RUN python -m crosscheck.retrieval.local_models

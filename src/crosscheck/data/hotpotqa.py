@@ -12,6 +12,7 @@ import hashlib
 import json
 import random
 from dataclasses import dataclass, field
+from itertools import zip_longest
 from pathlib import Path
 
 from crosscheck.ingestion.dedup import content_hash
@@ -106,6 +107,14 @@ def build(records: list[dict], dev_fraction: float) -> BuildResult:
         "n_invalid_supporting_facts_dropped": n_invalid_facts,
     }
     return BuildResult(corpus=list(docs.values()), gold=gold, stats=stats)
+
+
+def example_questions(gold: list[dict], n: int = 5) -> list[str]:
+    """A few questions to try, alternating bridge and comparison questions."""
+    bridge = [g["question"].strip() for g in gold if g["type"] == "bridge"]
+    comparison = [g["question"].strip() for g in gold if g["type"] == "comparison"]
+    mixed = [q for pair in zip_longest(bridge, comparison) for q in pair if q]
+    return mixed[:n]
 
 
 def write_jsonl(path: Path, rows: list[dict]) -> None:

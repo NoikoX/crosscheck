@@ -4,6 +4,7 @@ Decisions: `docs/DECISIONS.md` (do not contradict it without asking).
 
 ## Commands
 - Install: `uv sync`
+- Run: `docker compose up -d --build`, then `docker compose exec app python scripts/quickstart.py` (sample index)
 - Tests: `uv run pytest -q` (offline; no network in unit tests)
 - Lint: `uv run ruff check . && uv run ruff format --check .`
 

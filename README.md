@@ -49,20 +49,31 @@ Qdrant: chunks + document registry                GitHub Actions: CI on every pu
 | Model comparison | same pipeline: Gemini Flash-Lite 0.93 · gpt-5-mini 0.79–0.81 · gpt-5-nano 0.48–0.55 |
 | Main failure | the paragraph about an entity the question never names is not retrieved; the agent's second search round targets exactly this |
 
-## Run it locally
+## Quickstart (Docker)
 
-Requirements: Python 3.12, [uv](https://docs.astral.sh/uv/), Docker (for a local Qdrant), API keys for Gemini (free) and OpenAI.
+Requirements: Docker, an OpenAI API key (embeddings) and a Gemini API key (free tier).
+
+```bash
+cp .env.example .env                                     # fill in the two API keys
+docker compose up -d --build                             # Qdrant + the app
+docker compose exec app python scripts/quickstart.py     # index a 500-question sample (~2 min, < $0.10)
+```
+
+Then open http://localhost:8000; the script prints a few questions to try.
+
+## Development
+
+Requirements: Python 3.12, [uv](https://docs.astral.sh/uv/), Docker (for a local Qdrant).
 
 ```bash
 uv sync
-cp .env.example .env                         # fill in the five keys
-uv run pytest -q                             # 312 offline tests (no API calls)
+uv run pytest -q                             # offline tests (no API calls)
 ```
 
-Build the data and a local index:
+Build the full dataset and index (5,000 questions, 46k paragraphs):
 
 ```bash
-docker run -d --name qdrant-eval -p 6333:6333 -v qdrant-eval-storage:/qdrant/storage qdrant/qdrant
+docker run -d --name qdrant-eval -p 6333:6333 -v qdrant-eval-storage:/qdrant/storage qdrant/qdrant:v1.20.0
 uv run --group data python scripts/build_dataset.py
 uv run python scripts/index_corpus.py --strategy paragraph --embedder production --index-name paragraph__large --qdrant-url http://localhost:6333
 ```

@@ -1,6 +1,12 @@
 import pytest
 
-from crosscheck.data.hotpotqa import build, sample_indices, sha256_file, write_jsonl
+from crosscheck.data.hotpotqa import (
+    build,
+    example_questions,
+    sample_indices,
+    sha256_file,
+    write_jsonl,
+)
 
 
 def record(qid, paragraphs, facts):
@@ -100,3 +106,15 @@ def test_rebuild_produces_identical_files(tmp_path):
         write_jsonl(tmp_path / name, build(RECORDS, 0.5).corpus)
         hashes.append(sha256_file(tmp_path / name))
     assert hashes[0] == hashes[1]
+
+
+def test_example_questions_alternate_types_and_stop_at_n():
+    gold = [
+        {"question": "b1", "type": "bridge"},
+        {"question": "b2", "type": "bridge"},
+        {"question": "b3", "type": "bridge"},
+        {"question": "c1", "type": "comparison"},
+    ]
+    assert example_questions(gold, n=3) == ["b1", "c1", "b2"]
+    assert example_questions(gold) == ["b1", "c1", "b2", "b3"]
+    assert example_questions([]) == []
