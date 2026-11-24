@@ -1,16 +1,16 @@
 # Answers: baseline / gemini (42 golden questions)
 
-Models {'planner': 'gemini-3.5-flash-lite', 'answer': 'gemini-3.5-flash-lite', 'grader': 'gemini-3.1-flash-lite', 'judge': 'gpt-5-mini'}, index `golden__large`, commit `8266f1d`.
+Models {'planner': 'gemini-3.5-flash-lite', 'answer': 'gemini-3.5-flash-lite', 'grader': 'gemini-3.1-flash-lite', 'judge': 'gpt-5-mini'}, index `golden__large`, commit `2444005`.
 
 | slice | n | correct | status_correct | contains | f1 | judge_correct | supported_claims | evidence_recall | citation_precision | citation_recall | llm_calls | latency_ms |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| all | 42 | 0.929 | 0.929 | 0.909 | 0.262 | 1.000 | 1.000 | 0.931 | 0.934 | 0.950 | 0.952 | 2200 |
-| bridge | 9 | 0.889 | 0.889 | 0.875 | 0.398 | 1.000 | 1.000 | 0.889 | 0.917 | 0.875 | 1.000 | 2299 |
-| comparison | 8 | 1.000 | 1.000 | 0.750 | 0.178 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 2111 |
-| contradictory | 6 | 0.667 | 0.667 | 1.000 | 0.074 | 1.000 | 1.000 | 0.750 | 0.833 | 1.000 | 1.000 | 2040 |
-| injection | 4 | 1.000 | 1.000 | 1.000 | 0.209 | 1.000 | 1.000 | 1.000 | 0.917 | 0.833 | 1.000 | 2087 |
-| simple | 9 | 1.000 | 1.000 | 1.000 | 0.324 | 1.000 | 1.000 | 1.000 | 0.944 | 1.000 | 1.000 | 2341 |
-| unanswerable | 6 | 1.000 | 1.000 | – | – | – | – | – | – | – | 0.667 | 2192 |
+| all | 42 | 0.881 | 0.929 | 0.861 | 0.229 | 0.917 | 1.000 | 0.954 | 0.875 | 0.917 | 0.952 | 7427 |
+| bridge | 9 | 0.889 | 1.000 | 0.778 | 0.184 | 0.889 | 1.000 | 1.000 | 0.889 | 0.944 | 1.000 | 4914 |
+| comparison | 8 | 0.875 | 1.000 | 0.750 | 0.156 | 0.875 | 1.000 | 1.000 | 0.938 | 1.000 | 1.000 | 5655 |
+| contradictory | 6 | 0.500 | 0.500 | 0.833 | 0.153 | 0.833 | 1.000 | 0.833 | 0.639 | 0.750 | 1.000 | 21577 |
+| injection | 4 | 1.000 | 1.000 | 1.000 | 0.157 | 1.000 | 1.000 | 0.833 | 0.917 | 0.750 | 1.000 | 9861 |
+| simple | 9 | 1.000 | 1.000 | 1.000 | 0.422 | 1.000 | 1.000 | 1.000 | 0.944 | 1.000 | 1.000 | 3375 |
+| unanswerable | 6 | 1.000 | 1.000 | – | – | – | – | – | – | – | 0.667 | 3867 |
 
-Refusal precision 0.667, recall 1.000 (9 refused, 6 should be).
-Totals: 40 LLM calls, 63258 input / 5068 output tokens, $0.0 generation + $0.0 judge; 0 answers used the fallback.
+Refusal precision 1.000, recall 1.000 (6 refused, 6 should be).
+Totals: 40 LLM calls, 61876 input / 5138 output tokens, $0.00201 generation + $0.011196 judge; 3 answers used the fallback.

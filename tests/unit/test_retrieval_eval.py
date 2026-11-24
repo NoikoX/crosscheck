@@ -8,6 +8,7 @@ from crosscheck.evaluation.retrieval_eval import (
     apply_overrides,
     summarize,
 )
+from crosscheck.evaluation.systems import retrieval_config
 from tests.fakes import FakeReranker, HashEmbedder
 
 BASE = load_config().retrieval
@@ -18,6 +19,16 @@ def test_overrides_merge_nested_sections():
     assert cfg.mode == "dense"
     assert cfg.coverage.redundancy_lambda == 0.0
     assert cfg.coverage.w_cov == BASE.coverage.w_cov  # untouched siblings kept
+
+
+def test_answer_eval_flags_turn_off_reranker_and_links_independently():
+    base = apply_overrides(BASE, {"rerank": True, "links": {"enabled": True}})
+    assert retrieval_config(base, False, False) == base
+    no_rerank = retrieval_config(base, True, False)
+    assert (no_rerank.rerank, no_rerank.selection, no_rerank.links.enabled) == (False, "topk", True)
+    no_links = retrieval_config(base, False, True)
+    assert (no_links.rerank, no_links.links.enabled) == (base.rerank, False)
+    assert no_links.links.from_top_n == base.links.from_top_n  # nested section merged
 
 
 def test_typo_in_override_fails():

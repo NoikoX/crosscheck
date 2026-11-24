@@ -68,8 +68,44 @@ def test_subqueries_mark_coverage_and_bring_in_second_hop(setup):
 
 def test_result_reports_timings_and_pool_size(setup):
     result = retriever(setup).search("Paris")
-    assert set(result.timings_ms) == {"embed", "search", "rerank", "select"}
+    assert set(result.timings_ms) == {"embed", "search", "links", "rerank", "select"}
     assert result.n_candidates == len(PARAGRAPHS)  # tiny index: everything is a candidate
+
+
+def links(**overrides):
+    return CFG.retrieval.links.model_copy(
+        update={"enabled": True, "from_top_n": 1, "max_linked": 5, "decay": 0.8, **overrides}
+    )
+
+
+@pytest.mark.parametrize("mode", ["dense", "sparse"])
+def test_title_link_brings_in_the_document_a_top_passage_names(setup, mode):
+    # One candidate per list, so only the Emmett's Mark paragraph is found directly;
+    # it names John Doman, whose paragraph the link adds.
+    result = retriever(setup, mode=mode, candidates_per_list=1, links=links()).search(
+        "Emmett's Mark thriller film"
+    )
+    by_title = {c.title: c for c in result.chunks}
+    assert set(by_title) == {"Emmett's Mark", "John Doman"}
+    assert by_title["John Doman"].via == "Emmett's Mark"
+    assert by_title["John Doman"].ce is not None  # reranked like any other candidate
+    assert by_title["Emmett's Mark"].via is None
+
+
+def test_linked_document_already_a_candidate_gets_at_least_the_inherited_score(setup):
+    result = retriever(setup, links=links(decay=1.0)).search("Emmett's Mark thriller film")
+    parent = next(c for c in result.chunks if c.title == "Emmett's Mark")
+    linked = next(c for c in result.chunks if c.title == "John Doman")
+    assert linked.fused_norm >= parent.fused_norm
+    assert linked.via == "Emmett's Mark"
+
+
+def test_links_off_or_max_linked_zero_add_nothing(setup):
+    for cfg_links in (links(enabled=False), links(max_linked=0)):
+        result = retriever(setup, candidates_per_list=1, links=cfg_links).search(
+            "Emmett's Mark thriller film"
+        )
+        assert [c.title for c in result.chunks] == ["Emmett's Mark"]
 
 
 def test_searching_an_index_built_with_another_model_is_rejected(setup):

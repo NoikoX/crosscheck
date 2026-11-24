@@ -129,6 +129,8 @@ def build_services(cfg: AppConfig, secrets: Secrets) -> Services:
         else None
     )
     retriever = HybridRetriever(client, name, cfg.retrieval, embedder, sparse, reranker)
+    if retriever.titles is not None:
+        retriever.titles.refresh()  # read the titles now, not during the first question
     gateway = make_gateway(cfg.llm, secrets)
     systems = {
         "agent": InvestigationAgent(Deps(gateway, retriever, cfg.agent, cfg.rag.min_relevance)),

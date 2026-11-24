@@ -15,5 +15,6 @@ class Candidate:
     ce: float | None = None  # cross-encoder relevance to the main query, 0..1
     covers: set[int] = field(default_factory=set)  # sub-query numbers it ranks high for (1-based)
     vector: list[float] | None = None  # dense vector, fetched for the redundancy penalty
+    via: str | None = None  # title of the passage whose title link brought it in
     score: float = 0.0  # final score when it was selected
     components: dict = field(default_factory=dict)  # breakdown of `score`, for debugging and UI

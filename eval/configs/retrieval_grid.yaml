@@ -35,3 +35,19 @@ tuning:  # dev split only (text-embedding-3-small): weighted-fusion alpha and th
   - {name: coverage-l0.0, index: paragraph__small, embedder: comparison, overrides: {mode: hybrid, fusion: rrf, rerank: true, selection: coverage, coverage: {redundancy_lambda: 0.0}}}
   - {name: coverage-l0.15, index: paragraph__small, embedder: comparison, overrides: {mode: hybrid, fusion: rrf, rerank: true, selection: coverage, coverage: {redundancy_lambda: 0.15}}}
   - {name: coverage-l0.3, index: paragraph__small, embedder: comparison, overrides: {mode: hybrid, fusion: rrf, rerank: true, selection: coverage, coverage: {redundancy_lambda: 0.3}}}
+
+links:  # title links (C1) on the production setup: tune on dev, then report on test
+  - {name: best-no-links, index: paragraph__large, embedder: production, overrides: {links: {enabled: false}}}
+  - {name: links-top3-d0.8, index: paragraph__large, embedder: production, overrides: {links: {enabled: true, from_top_n: 3, max_linked: 10, decay: 0.8}}}
+  - {name: links-top5-d0.5, index: paragraph__large, embedder: production, overrides: {links: {enabled: true, from_top_n: 5, max_linked: 10, decay: 0.5}}}
+  - {name: links-top5-d0.8, index: paragraph__large, embedder: production, overrides: {links: {enabled: true, from_top_n: 5, max_linked: 10, decay: 0.8}}}
+  - {name: links-top5-d1.0, index: paragraph__large, embedder: production, overrides: {links: {enabled: true, from_top_n: 5, max_linked: 10, decay: 1.0}}}
+  - {name: links-top10-d0.8, index: paragraph__large, embedder: production, overrides: {links: {enabled: true, from_top_n: 10, max_linked: 10, decay: 0.8}}}
+
+links_final:  # test split, reported once: before / after, links as set in config.yaml (chosen on dev)
+  - {name: best-no-links, index: paragraph__large, embedder: production, overrides: {links: {enabled: false}}}
+  - {name: best+links, index: paragraph__large, embedder: production, overrides: {}}
+
+links_norerank:  # dev only: title links in the light setting (no cross-encoder, top-k selection)
+  - {name: norerank-no-links, index: paragraph__large, embedder: production, overrides: {rerank: false, selection: topk, links: {enabled: false}}}
+  - {name: norerank+links, index: paragraph__large, embedder: production, overrides: {rerank: false, selection: topk}}

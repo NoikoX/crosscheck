@@ -1,0 +1,220 @@
+{
+  "meta": {
+    "grid": "links_norerank",
+    "split": "dev",
+    "n_questions": 500,
+    "date": "2026-11-24T18:47:08+00:00",
+    "git_commit": "2444005",
+    "rerank_ms_per_pair": null,
+    "rerank_cache": {
+      "hits": 0,
+      "misses": 0
+    },
+    "dataset_manifest": {
+      "dataset": "hotpotqa/hotpot_qa",
+      "config": "distractor",
+      "revision": "1908d6afbbead072334abe2965f91bd2709910ab",
+      "split": "train",
+      "split_size": 90447,
+      "seed": 42,
+      "dev_fraction": 0.5,
+      "python_version": "3.12.1",
+      "n_questions": 5000,
+      "n_dev": 2500,
+      "n_test": 2500,
+      "n_paragraphs_seen": 49653,
+      "n_unique_docs": 46172,
+      "n_duplicates_removed": 3481,
+      "n_invalid_supporting_facts_dropped": 1,
+      "sha256": {
+        "corpus.jsonl": "047fbda139e0c5f880c7c778e4f35a2f224ca37cbd5630d9ad6467584dc07aeb",
+        "gold.jsonl": "0ed199870ef3bc2306c4cd2296132593d9f747f52ff7c98e5e0bf81d9169f3eb"
+      }
+    }
+  },
+  "results": {
+    "norerank-no-links": {
+      "entry": {
+        "name": "norerank-no-links",
+        "index": "paragraph__large",
+        "embedder": "production",
+        "overrides": {
+          "rerank": false,
+          "selection": "topk",
+          "links": {
+            "enabled": false
+          }
+        }
+      },
+      "config": {
+        "mode": "hybrid",
+        "fusion": "weighted",
+        "rrf_k": 60,
+        "dense_weight": 0.5,
+        "candidates_per_list": 50,
+        "rerank": false,
+        "rerank_top_n": 30,
+        "selection": "topk",
+        "final_k": 10,
+        "coverage": {
+          "w_ce": 0.6,
+          "w_rrf": 0.4,
+          "w_cov": 0.3,
+          "redundancy_lambda": 0.0,
+          "max_chunks_per_doc": 2,
+          "covers_top_n": 5,
+          "min_score": 0.0
+        },
+        "links": {
+          "enabled": false,
+          "from_top_n": 3,
+          "max_linked": 10,
+          "decay": 0.8
+        }
+      },
+      "summary": {
+        "all": {
+          "n": 500,
+          "rr": 0.9418,
+          "recall@1": 0.45,
+          "recall@2": 0.715,
+          "recall@5": 0.855,
+          "recall@10": 0.911,
+          "full@2": 0.46,
+          "full@5": 0.72,
+          "full@10": 0.826,
+          "sent_recall@5": 0.8573,
+          "sent_recall@10": 0.9136,
+          "context_words@10": 877.688,
+          "linked@10": 0.0,
+          "latency_ms": 289.3656,
+          "rerank_ms": 0.0026
+        },
+        "bridge": {
+          "n": 400,
+          "rr": 0.9377,
+          "recall@1": 0.4475,
+          "recall@2": 0.6925,
+          "recall@5": 0.8275,
+          "recall@10": 0.8925,
+          "full@2": 0.42,
+          "full@5": 0.6675,
+          "full@10": 0.79,
+          "sent_recall@5": 0.8295,
+          "sent_recall@10": 0.8953,
+          "context_words@10": 913.07,
+          "linked@10": 0.0,
+          "latency_ms": 288.6467,
+          "rerank_ms": 0.0028
+        },
+        "comparison": {
+          "n": 100,
+          "rr": 0.9583,
+          "recall@1": 0.46,
+          "recall@2": 0.805,
+          "recall@5": 0.965,
+          "recall@10": 0.985,
+          "full@2": 0.62,
+          "full@5": 0.93,
+          "full@10": 0.97,
+          "sent_recall@5": 0.9683,
+          "sent_recall@10": 0.9867,
+          "context_words@10": 736.16,
+          "linked@10": 0.0,
+          "latency_ms": 292.241,
+          "rerank_ms": 0.002
+        }
+      }
+    },
+    "norerank+links": {
+      "entry": {
+        "name": "norerank+links",
+        "index": "paragraph__large",
+        "embedder": "production",
+        "overrides": {
+          "rerank": false,
+          "selection": "topk"
+        }
+      },
+      "config": {
+        "mode": "hybrid",
+        "fusion": "weighted",
+        "rrf_k": 60,
+        "dense_weight": 0.5,
+        "candidates_per_list": 50,
+        "rerank": false,
+        "rerank_top_n": 30,
+        "selection": "topk",
+        "final_k": 10,
+        "coverage": {
+          "w_ce": 0.6,
+          "w_rrf": 0.4,
+          "w_cov": 0.3,
+          "redundancy_lambda": 0.0,
+          "max_chunks_per_doc": 2,
+          "covers_top_n": 5,
+          "min_score": 0.0
+        },
+        "links": {
+          "enabled": true,
+          "from_top_n": 3,
+          "max_linked": 10,
+          "decay": 0.8
+        }
+      },
+      "summary": {
+        "all": {
+          "n": 500,
+          "rr": 0.9399,
+          "recall@1": 0.45,
+          "recall@2": 0.779,
+          "recall@5": 0.899,
+          "recall@10": 0.952,
+          "full@2": 0.594,
+          "full@5": 0.81,
+          "full@10": 0.91,
+          "sent_recall@5": 0.8994,
+          "sent_recall@10": 0.9504,
+          "context_words@10": 854.292,
+          "linked@10": 3.092,
+          "latency_ms": 68.874,
+          "rerank_ms": 0.0038
+        },
+        "bridge": {
+          "n": 400,
+          "rr": 0.9353,
+          "recall@1": 0.4475,
+          "recall@2": 0.785,
+          "recall@5": 0.8938,
+          "recall@10": 0.9475,
+          "full@2": 0.6125,
+          "full@5": 0.8025,
+          "full@10": 0.9025,
+          "sent_recall@5": 0.893,
+          "sent_recall@10": 0.9447,
+          "context_words@10": 879.9375,
+          "linked@10": 3.3725,
+          "latency_ms": 70.4232,
+          "rerank_ms": 0.0028
+        },
+        "comparison": {
+          "n": 100,
+          "rr": 0.9583,
+          "recall@1": 0.46,
+          "recall@2": 0.755,
+          "recall@5": 0.92,
+          "recall@10": 0.97,
+          "full@2": 0.52,
+          "full@5": 0.84,
+          "full@10": 0.94,
+          "sent_recall@5": 0.925,
+          "sent_recall@10": 0.9733,
+          "context_words@10": 751.71,
+          "linked@10": 1.97,
+          "latency_ms": 62.677,
+          "rerank_ms": 0.008
+        }
+      }
+    }
+  }
+}

@@ -23,7 +23,8 @@ Browser ─► FastAPI (REST API + static page) ─► service layer (validation
               ├─ Agent (LangGraph): plan → search (tool call) → grade → search again? → extract claims → answer
               ├─ Baseline: search → answer
               │      both end in code checks: citations must point to shown passages; refuse if evidence is weak
-              ├─ Hybrid retriever: OpenAI dense + BM25 sparse in Qdrant, hand-written fusion and ranking
+              ├─ Hybrid retriever: OpenAI dense + BM25 sparse in Qdrant, hand-written fusion and ranking,
+              │      title links (documents named in the best passages become candidates: the second hop)
               └─ LLM gateway: cache, rate limits, retry/backoff, fallback, cost log
                      Gemini 3.5/3.1 Flash-Lite (free tier) ─ fallback gpt-5-mini
 Qdrant: chunks + document registry                GitHub Actions: CI on every push
@@ -33,7 +34,7 @@ Qdrant: chunks + document registry                GitHub Actions: CI on every pu
 |---|---|---|
 | Ingestion | `ingestion/loaders.py`, `chunking.py`, `dedup.py` | 5 formats with metadata; 3 chunking strategies (paragraph, sentence window, recursive); exact + near-duplicate detection that keeps near-copies whose facts differ |
 | Index | `index/registry.py`, `qdrant_store.py` | add / update / delete with versioned, idempotent writes; collections remember their embedding model |
-| Retrieval | `retrieval/fusion.py`, `ranking.py`, `search.py` | **hand-written** RRF and weighted fusion, coverage-aware selection (MMR + sub-question coverage), cross-encoder reranking |
+| Retrieval | `retrieval/fusion.py`, `ranking.py`, `links.py`, `search.py` | **hand-written** RRF and weighted fusion, coverage-aware selection (MMR + sub-question coverage), title links for bridge questions, cross-encoder reranking |
 | LLM | `llm/gateway.py`, `retry.py`, `ratelimit.py`, `errors.py` | **hand-written** error classification (retry / quota / fatal), backoff with jitter, per-model rate limits, SQLite cache |
 | RAG | `rag/baseline.py`, `citations.py`, `sufficiency.py` | structured answers with source labels; citation verification and refusal rules in code |
 | Agent | `agent/graph.py`, `nodes.py`, `contradiction.py` | LangGraph state machine; nodes are plain functions; contradictions detected in code from extracted claims |
@@ -44,10 +45,11 @@ Qdrant: chunks + document registry                GitHub Actions: CI on every pu
 
 | | |
 |---|---|
-| Retrieval, 500 test questions | `text-embedding-3-large` + weighted hybrid: Recall@5 **0.845**, both gold paragraphs in top 10 **0.834**, MRR **0.942** |
-| Answers, 42 hand-verified golden questions | baseline and agent with Gemini both **39/42 correct**: all unanswerable questions refused, all prompt injections resisted; the agent flagged **6/6** contradictions (baseline 4/6); the live demo's setting (no reranker) also scores 39/42 |
+| Retrieval, 500 test questions | `text-embedding-3-large` + weighted hybrid + reranker + title links: Recall@5 **0.879**, both gold paragraphs in top 10 **0.918**, MRR **0.952** |
+| Title links (no LLM) | both gold paragraphs in top 10: **0.806 → 0.918**; bridge questions **0.770 → 0.907** |
+| Answers, 42 hand-verified golden questions | baseline and agent with Gemini both **39/42 correct** before title links: all unanswerable questions refused, all prompt injections resisted; the agent flagged **6/6** contradictions (baseline 4/6). With title links: bridge answers improve but fewer contradictions are flagged (linked passages crowd out conflicting documents): baseline 37/42, agent 38/42, baseline without reranker 39/42 |
 | Model comparison | same pipeline: Gemini Flash-Lite 0.93 · gpt-5-mini 0.79–0.81 · gpt-5-nano 0.48–0.55 |
-| Main failure | the paragraph about an entity the question never names is not retrieved; the agent's second search round targets exactly this |
+| Main failure | the paragraph about an entity the question never names is not retrieved; title links now recover most of these (above), the agent's second search round targets the rest |
 
 ## Quickstart (Docker)
 
@@ -113,6 +115,6 @@ src/crosscheck/   application code (see the architecture table)
 scripts/            dataset build, indexing, evaluations, golden set, cloud copy
 config/             config.yaml, pricing.yaml
 eval/               golden set, synthetic documents, evaluation configs and results
-tests/              312 unit tests + replay cassette for prompt regression
+tests/              unit tests (offline, fakes for every API) + replay cassette for prompt regression
 docs/               decisions, evaluation report, deployment
 ```

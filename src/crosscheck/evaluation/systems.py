@@ -4,7 +4,7 @@ from qdrant_client import QdrantClient
 
 from crosscheck.agent.graph import InvestigationAgent
 from crosscheck.agent.nodes import Deps
-from crosscheck.config import load_config, load_secrets, with_overrides
+from crosscheck.config import RetrievalConfig, load_config, load_secrets, with_overrides
 from crosscheck.index.embeddings import make_openai_embedder
 from crosscheck.index.sparse import BM25Encoder
 from crosscheck.llm.gateway import make_gateway
@@ -14,24 +14,35 @@ from crosscheck.retrieval.rerank import CrossEncoderReranker
 from crosscheck.retrieval.search import HybridRetriever
 
 NO_RERANK = {"rerank": False, "selection": "topk"}
+NO_LINKS = {"links": {"enabled": False}}
+
+
+def retrieval_config(base: RetrievalConfig, no_rerank: bool, no_links: bool) -> RetrievalConfig:
+    """The configured retrieval, optionally without the reranker or without title links."""
+    return with_overrides(base, (NO_RERANK if no_rerank else {}) | (NO_LINKS if no_links else {}))
 
 
 def make_parts(
-    generator: str, index: str, qdrant_url: str = "http://localhost:6333", no_rerank: bool = False
+    generator: str,
+    index: str,
+    qdrant_url: str = "http://localhost:6333",
+    no_rerank: bool = False,
+    no_links: bool = False,
 ):
     """(gateway, retriever, judge_gateway, llm_config) for one generator setting.
 
     generator "gemini" uses the configured roles; any key of llm.comparison_generators
     ("nano", "mini") runs the planner, answer and grader roles on that model instead
     (the LLM comparison). The judge always uses the configured judge model.
-    no_rerank=True drops the cross-encoder and coverage selection (hybrid fusion, top-k).
+    no_rerank=True drops the cross-encoder and coverage selection (hybrid fusion, top-k);
+    no_links=True turns title links off (retrieval as before they existed).
     """
     cfg, secrets = load_config(), load_secrets()
     llm_cfg = cfg.llm
     if generator != "gemini":
         spec = cfg.llm.comparison_generators[generator]
         llm_cfg = cfg.llm.model_copy(update={"planner": spec, "answer": spec, "grader": spec})
-    retrieval = with_overrides(cfg.retrieval, NO_RERANK if no_rerank else {})
+    retrieval = retrieval_config(cfg.retrieval, no_rerank, no_links)
     local = load_local_models(
         cfg.local_models.model_copy(update={"threads": None}), with_reranker=retrieval.rerank
     )

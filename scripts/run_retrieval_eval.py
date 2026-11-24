@@ -33,7 +33,7 @@ from crosscheck.retrieval.search import HybridRetriever
 
 RESULTS_DIR = PROJECT_ROOT / "eval" / "results"
 TABLE_COLUMNS = ["recall@2", "recall@5", "recall@10", "full@2", "full@5", "full@10", "rr",
-                 "sent_recall@5", "context_words@10", "latency_ms"]  # fmt: skip
+                 "sent_recall@5", "context_words@10", "linked@10", "latency_ms"]  # fmt: skip
 
 
 def main() -> None:
@@ -127,14 +127,15 @@ def markdown_table(meta: dict, results: dict) -> str:
         lines.append(f"| {name} | " + " | ".join(cells) + " |")
     lines += [
         "",
-        "By question type (full@5):",
+        "By question type:",
         "",
-        "| config | bridge | comparison |",
-        "|---|---|---|",
+        "| config | bridge full@5 | bridge full@10 | comparison full@5 | comparison full@10 |",
+        "|---|---|---|---|---|",
     ]
     for name, r in results.items():
         bridge, comp = r["summary"].get("bridge", {}), r["summary"].get("comparison", {})
-        lines.append(f"| {name} | {bridge.get('full@5', 0):.3f} | {comp.get('full@5', 0):.3f} |")
+        cells = [s.get(k, 0) for s in (bridge, comp) for k in ("full@5", "full@10")]
+        lines.append(f"| {name} | " + " | ".join(f"{c:.3f}" for c in cells) + " |")
     return "\n".join(lines) + "\n"
 
 

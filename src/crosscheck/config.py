@@ -86,6 +86,15 @@ class CoverageConfig(BaseModel):
     min_score: float
 
 
+class LinksConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: bool
+    from_top_n: int  # passages whose title links are followed, best first
+    max_linked: int  # linked chunks added, the most similar to the question first
+    decay: float  # a linked chunk's fused score = its parent's x decay
+
+
 class RetrievalConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -99,6 +108,7 @@ class RetrievalConfig(BaseModel):
     selection: Literal["topk", "coverage"]
     final_k: int
     coverage: CoverageConfig
+    links: LinksConfig
 
 
 class RAGConfig(BaseModel):

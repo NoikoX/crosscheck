@@ -58,6 +58,15 @@ retrieval:  # every switch here is an evaluation configuration (see docs/DECISIO
     max_chunks_per_doc: 2
     covers_top_n: 5  # a chunk "covers" a sub-question if it ranks this high for it
     min_score: 0.0  # stop selecting below this (feeds the insufficient-evidence check)
+  # Title links (retrieval/links.py): documents named in the best passages become
+  # candidates too, which finds a bridge question's second hop. Dev (500 questions):
+  # Full@10 0.808 -> 0.900; from_top_n 3/5/10 and decay 0.8/1.0 all within one question,
+  # decay 0.5 lower (0.886). Kept the setting that follows the fewest links.
+  links:
+    enabled: true
+    from_top_n: 3  # passages whose links are followed
+    max_linked: 10  # linked chunks added (reranked like the others)
+    decay: 0.8  # a linked chunk's fused score = its parent's x decay
 
 rag:
   # Refuse without asking the LLM if the best reranker score (0..1) is below this.

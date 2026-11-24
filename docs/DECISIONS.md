@@ -440,9 +440,56 @@ Result in the 512 MB container against Qdrant Cloud: **idle 206 MB; after 6 ques
 
 ---
 
+## D12. Title links for bridge questions (hand-written)
+
+**Problem.** The main retrieval failure: a bridge question needs a paragraph about an entity the question never names ("Which Emmett's Mark actor also played in *The Wire*?" needs the *John Doman* paragraph). That paragraph rarely ranks high for the question; 86 % of the test questions missing a gold paragraph in the top 5 fail this way. The agent's second round (D9) can recover it, but only if the grader notices the gap and the planner writes the right query: two to four more LLM calls, and it still failed on golden question G01.
+
+**Options considered.**
+
+| Option | Verdict |
+|---|---|
+| LLM query rewriting (the agent's second round) | already there; slow, and depends on the grader |
+| Search again with the best passage's text or vector (pseudo-relevance feedback) | cheap, but drifts toward the first hop's topic rather than to the entity it names |
+| Named-entity recognition model, then search for each entity | another model in memory; the corpus already lists its entities, as document titles |
+| **Title links** (chosen) | HotpotQA's bridge pairs come from Wikipedia hyperlinks: in 84 % of dev bridge questions one gold paragraph names the other's title. Exact, cheap, explainable |
+
+**How it works** (`retrieval/links.py`, step 4 in `retrieval/search.py`):
+
+1. After reranking, take the 3 best passages.
+2. Find the document titles they name: at each capitalized word, the longest run of words that equals a title, then continue after it. A trailing disambiguation is ignored when at least two words remain ("Johnny English (film series)" matches "Johnny English"; "It (2017 film)" does not match every "It"). On dev, that rule keeps 84 % of bridge links (87 % when always ignoring it) at 1.7 instead of 3.9 links per passage.
+3. Of the linked documents not yet among the candidates, the 10 chunks most similar to the question (one filtered Qdrant query) are added. Each inherits its parent's fused score × 0.8 and is scored by the cross-encoder like any other candidate. A linked document that is already a candidate keeps the higher of its own and the inherited score.
+4. Selection as before (D5). Each chunk records which passage linked it (`via`), for debugging and the UI.
+
+The title map (title → document IDs) is kept in memory: 12 MB and 4 s to read for 46k titles, done at startup. It is read again whenever the number of documents in the registry changes, so uploads and documents indexed by another process are linked on the next search.
+
+**Tuning (dev, 500 questions, production retrieval):**
+
+| Setting | Full@5 | Full@10 | MRR |
+|---|---|---|---|
+| no links | 0.678 | 0.808 | 0.954 |
+| follow top 3, decay 0.8 (**chosen**) | 0.764 | 0.900 | 0.954 |
+| follow top 5, decay 0.5 / 0.8 / 1.0 | 0.748 / 0.764 / 0.766 | 0.886 / 0.898 / 0.900 | 0.954 / 0.954 / 0.952 |
+| follow top 10, decay 0.8 | 0.764 | 0.896 | 0.954 |
+
+All settings at decay ≥ 0.8 are within one question of each other; I kept the one that follows the fewest links.
+
+**Result (test, 500 questions, run once):** Recall@5 0.829 → 0.879, Full@5 0.680 → 0.776, **Full@10 0.806 → 0.918**, MRR 0.951 → 0.952; bridge Full@10 0.770 → 0.907 (59 fixed, 3 lost).
+
+**Trade-offs.**
+- Cost: up to 10 extra cross-encoder pairs per search (~0.25 s on a laptop CPU), one filtered Qdrant query, no LLM call.
+- Comparison questions lose a little: 2 of 92 dropped out of the top 5 (none out of the top 10), because linked paragraphs take slots.
+- It needs documents titled by the entity they describe (an encyclopedia, a wiki, product pages). Uploaded files titled by their file name rarely get linked.
+- What it cannot fix: 16 of the 49 remaining dev bridge misses have no title link (the entity is named differently in the text).
+
+**Effect on answers (42 golden questions, measured after the retrieval result):** mixed. The missing hop is now retrieved for G01, G09 and G29, but linked paragraphs also pushed uploaded documents with conflicting numbers out of the top 10 (G28, G30; one through a false link, "House of Representatives (Netherlands)" from the Australian one), so those contradictions were not flagged. Totals: baseline 39 → 37, agent 39 → 38; baseline without reranker 39 → 39. I kept links on: the retrieval gain is large and measured on 500 test questions, while the golden-set changes are within a few questions. **Next:** cap linked passages in the final 10 (tuned on dev) and follow a disambiguated title only if a word in its brackets appears in the passage (evaluation report, section 6).
+
+**In short:** "The second hop is usually named in the first hop's paragraph. So after the first search I look for document titles in the best passages and add those documents as candidates, scored by the same reranker. No LLM, a quarter of a second, and Full@10 went from 0.81 to 0.92 on test. On answers it is not free: linked paragraphs can crowd out other evidence, which cost three contradiction flags on the golden set, so the next step is a cap on how many linked passages reach the model."
+
+---
+
 ## Hand-written by me (not delegated to libraries)
 
-Hybrid fusion (RRF, weighted) · coverage-aware ranking · dedup · contradiction grouping · sufficiency/refusal rules · citation verification · LLM gateway policy (cache, limiter, retry, fallback, cost) · all evaluation metrics.
+Hybrid fusion (RRF, weighted) · coverage-aware ranking · title links · dedup · contradiction grouping · sufficiency/refusal rules · citation verification · LLM gateway policy (cache, limiter, retry, fallback, cost) · all evaluation metrics.
 
 ## Defaults I chose where questions were left open
 

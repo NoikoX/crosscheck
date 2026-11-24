@@ -106,6 +106,7 @@ def evaluate_question(retriever: HybridRetriever, question: dict) -> dict:
     row |= {f"full@{k}": full_support_at_k(chunks, gold, k) for k in FULL_KS}
     row |= {f"sent_recall@{k}": sentence_recall_at_k(chunks, facts, k) for k in SENTENCE_KS}
     row["context_words@10"] = sum(len(c.text.split()) for c in result.chunks[:10])
+    row["linked@10"] = sum(c.via is not None for c in result.chunks[:10])  # via title links
     row["latency_ms"] = round(latency_ms, 1)
     row["rerank_ms"] = result.timings_ms.get("rerank", 0.0)
     row["top_titles"] = [c.title for c in result.chunks[:5]]  # for failure analysis
