@@ -122,6 +122,13 @@ def test_answer_with_citations_mapped_to_chunks():
     assert gateway.calls[0]["schema"] is LLMAnswer and gateway.calls[0]["role"] == "answer"
 
 
+def test_sources_keep_the_title_link_that_found_them():
+    linked = chunk(2, "John Doman", "John Doman played William Rawls in The Wire.")
+    linked.via = "Emmett's Mark"
+    a = rag(FakeRetriever([CHUNKS[0], linked])).answer("Which Emmett's Mark actor was in The Wire?")
+    assert [s.via for s in a.retrieved] == [None, "Emmett's Mark"]
+
+
 def test_stream_reports_search_and_answer_steps_then_the_answer():
     *steps, last = rag().stream("Which Emmett's Mark actor was in The Wire?")
     assert [(s.name, s.phase) for s in steps] == [

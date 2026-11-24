@@ -11,6 +11,7 @@ from typing import Protocol
 from qdrant_client import QdrantClient
 
 from crosscheck.config import AppConfig, AppSettings, Secrets
+from crosscheck.index.qdrant_store import load_example_questions
 from crosscheck.index.registry import DocumentIndex, IngestResult
 from crosscheck.ingestion.loaders import EmptyDocumentError, UnsupportedFormatError, load_bytes
 from crosscheck.rag.schemas import RAGAnswer, Step, final_answer
@@ -87,8 +88,14 @@ class Services:
             raise NotFound(f"No document {doc_id}.")
         return entry
 
-    def list_documents(self, limit: int = 50, offset: str | None = None):
-        return self.index.list_documents(limit=min(max(limit, 1), 200), offset=offset)
+    def example_questions(self) -> list[str]:
+        """Questions stored with the index (scripts/quickstart.py); [] if none."""
+        return load_example_questions(self.qdrant, self.settings.index_name)
+
+    def list_documents(self, limit: int = 50, offset: str | None = None, uploads_only=False):
+        return self.index.list_documents(
+            limit=min(max(limit, 1), 200), offset=offset, uploads_only=uploads_only
+        )
 
     def status(self) -> dict:
         from crosscheck.api.health import qdrant_is_reachable, rss_mb

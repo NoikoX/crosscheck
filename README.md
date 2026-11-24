@@ -41,7 +41,7 @@ Tracing: every question, agent step, search stage and LLM call as OpenTelemetry 
 | RAG | `rag/baseline.py`, `citations.py`, `sufficiency.py` | structured answers with source labels; citation verification and refusal rules in code |
 | Agent | `agent/graph.py`, `nodes.py`, `contradiction.py` | LangGraph state machine; nodes are plain functions; contradictions detected in code from extracted claims |
 | Evaluation | `evaluation/*`, `scripts/run_*_eval.py` | **hand-written** metrics, golden set, LLM judge, record/replay prompt regression tests |
-| API / UI | `api/*`, `ui/static/index.html` | REST endpoints, upload/list/delete documents, progress streamed as server-sent events (`POST /api/ask/stream`: each step as it starts and finishes, then the verified answer), a plain HTML + JS page with a live step timeline |
+| API / UI | `api/*`, `ui/static/index.html` | REST endpoints, upload/list/delete documents, progress streamed as server-sent events (`POST /api/ask/stream`: each step as it starts and finishes, then the verified answer); a plain HTML + JS page with a live step timeline, clickable source chips, a "sources disagree" panel, title-link markers on sources, and drag-and-drop upload |
 
 ## Results (details in the evaluation report)
 

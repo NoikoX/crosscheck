@@ -417,14 +417,15 @@ Findings:
 
 **Superseded in M12:** Gradio cost ~55 MB at import and the app did not fit 512 MB, so it was replaced by one static page calling the REST API (`ui/static/index.html`); see the memory fix below.
 
-**As built (M12):**
-- REST API (`api/main.py`, OpenAPI docs at `/docs`): `POST /api/ask` (question, mode agent|baseline) → status, answer, claims with source labels, cited and retrieved sources, warnings, refusal reason, usage and the agent's trace; `GET /api/documents`, `GET /api/documents/{id}`, `POST /api/documents` (multipart upload; same file name = update), `DELETE /api/documents/{id}`; `/health`, `/health/deep`.
-- **Service layer** (`api/services.py`): validation, limits and permissions in one place for both front ends; errors carry their HTTP status (400, 403, 404, 413, 429).
-- **Limits** (`api/limits.py`, hand-written instead of `slowapi`, so the Gradio UI cannot bypass limits that only wrap HTTP routes): per-client requests per minute and per day, plus a total daily question budget (80) that protects the free Gemini quota; client = first `X-Forwarded-For` address (Render's proxy), forgeable but adequate for a demo. Uploads: 5 MB, 10 per client per day; the file type is checked before the allowance is spent.
-- **Permissions:** anyone may delete uploaded documents (`up_…`); deleting corpus documents (`hp_…`) needs the `X-Admin-Token` header, compared in constant time (`hmac.compare_digest`).
-- **UI tabs:** Ask (mode switch, examples, status badge, claims with [S#] labels, all retrieved sources marked cited/retrieved, refusal reason, warnings, search rounds), Documents (upload, list, delete with optional admin token), Status (Qdrant, memory, LLM calls and cost since start, limits).
-- Startup creates empty collections if the cluster has none, so the app runs before data is loaded (M13 copies the vectors in).
-- Tried locally against the golden index: the API answers, refuses the 2030 World Cup question, and the UI shows answer, claims and sources.
+**As built now** (the per-visitor limits and the admin token went away with the hosted demo; this is a local app):
+- REST API (`api/main.py`, OpenAPI docs at `/docs`): `POST /api/ask` (question, mode agent|baseline) → status, answer, claims with source labels, cited and retrieved sources (each with the passage that title-linked it, if any), structured conflicts, warnings, refusal reason, usage and the agent's trace; `POST /api/ask/stream`, the same as server-sent events with each step first (D13); `GET /api/examples` (questions stored with the index by `scripts/quickstart.py`); `GET /api/documents` (`?uploaded=true` skips the corpus), `GET /api/documents/{id}`, `POST /api/documents` (multipart upload; same file name = update), `DELETE /api/documents/{id}`; `/health`, `/health/deep`.
+- **Service layer** (`api/services.py`): validation in one place; errors carry their HTTP status (400, 404, 413).
+- **Page** (`ui/static/index.html`, plain HTML + JS, no build step, no external requests; light and dark from the system setting):
+  - **Ask:** mode switch (agent / baseline), example questions from the loaded index (built-in ones if it has none), a live step timeline that folds into "How it was answered: 5 steps in 12 s" when the answer arrives, a status badge, a **"sources disagree" panel** listing each disputed fact with its values and their sources, the evidence for each claim with **clickable [S#] chips** that scroll to and highlight the source, and source cards (cited ones marked, "linked from X" for passages found by title links, long text folded) with an All / Cited filter.
+  - **Documents:** drag-and-drop or file picker upload with the result (added / updated / unchanged / duplicate, chunks, near-duplicates, possible conflicts), a list of uploaded files (or all documents), per-row Delete with a confirmation, and badges for possible conflicts and skipped near-duplicates.
+  - **Status:** vector database, default mode, reranker, tracing (with a link to Phoenix), memory, LLM calls and cost since start.
+  - Accessibility: tabs with arrow keys and deep links (`#documents`), visible focus rings, 44 px targets, labels on icon buttons, `prefers-reduced-motion` respected; all server text is inserted with `textContent` (a test checks the script never uses `innerHTML`).
+- Startup creates empty collections if Qdrant has none, so the app runs before data is loaded.
 
 **Memory fix before the first full deploy (M12):** the production image in a 512 MB / 0.5 CPU container was OOM-killed on the first question. Measured: idle 419 MB; one question +370 MB. Causes and fixes:
 

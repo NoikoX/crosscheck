@@ -194,6 +194,12 @@ def test_conflicting_claims_turn_an_answer_into_contradictory():
     assert answer.usage["contradiction_source"] == "claims"
     answer_prompt = [c for c in gateway.calls if c["key"] == ("answer", "LLMAnswer")][0]
     assert "disagreements" in answer_prompt["messages"][0]["content"]
+    # Structured for the page, and a readable warning instead of a raw list.
+    values = {"french": ["S1"], "german american": ["S2"]}
+    assert answer.conflicts == [
+        {"subject": "leo strauss", "attribute": "nationality", "values": values}
+    ]
+    assert "leo strauss / nationality" in answer.warnings[-1] and "{" not in answer.warnings[-1]
 
 
 def test_unconfirmed_model_contradiction_is_kept_with_a_warning():

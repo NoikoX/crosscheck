@@ -87,9 +87,18 @@ class DocumentIndex:
         points = self.client.retrieve(self.registry, [registry_point_id(doc_id)])
         return points[0].payload if points else None
 
-    def list_documents(self, limit: int = 100, offset: str | None = None):
-        """One page of registry entries and the offset of the next page (None at the end)."""
-        points, next_offset = self.client.scroll(self.registry, limit=limit, offset=offset)
+    def list_documents(
+        self, limit: int = 100, offset: str | None = None, uploads_only: bool = False
+    ):
+        """One page of registry entries and the offset of the next page (None at the end).
+        uploads_only skips the corpus (format "hotpotqa"), so uploads are easy to find."""
+        corpus = models.FieldCondition(key="format", match=models.MatchValue(value="hotpotqa"))
+        points, next_offset = self.client.scroll(
+            self.registry,
+            limit=limit,
+            offset=offset,
+            scroll_filter=models.Filter(must_not=[corpus]) if uploads_only else None,
+        )
         return [p.payload for p in points], next_offset
 
     def count_chunks(self, doc_id: str) -> int:

@@ -5,131 +5,300 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Crosscheck</title>
 <style>
-  :root { --bg:#f7f7f8; --card:#fff; --text:#1d1d1f; --muted:#6b6b72; --line:#e3e3e8;
-          --accent:#2f5bea; --ok:#1d7a3d; --warn:#9a6200; --bad:#b42318; }
+  :root {
+    --bg:#f8fafc; --card:#ffffff; --raised:#f1f5f9; --text:#0f172a; --muted:#475569; --line:#e2e8f0;
+    --accent:#2563eb; --accent-text:#ffffff; --accent-soft:#eff6ff; --accent-line:#bfdbfe;
+    --ok:#15803d; --ok-soft:#f0fdf4; --warn:#b45309; --warn-soft:#fffbeb; --warn-line:#fcd34d;
+    --bad:#b91c1c; --bad-soft:#fef2f2; --info:#334155; --info-soft:#f1f5f9;
+    --flash:#fef9c3; --mono: ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace;
+    color-scheme: light dark;
+  }
   @media (prefers-color-scheme: dark) {
-    :root { --bg:#141416; --card:#1d1d21; --text:#ececf1; --muted:#9a9aa3; --line:#2d2d33;
-            --accent:#7b9bff; --ok:#5fcf8a; --warn:#e8b04a; --bad:#ff7b72; }
+    :root {
+      --bg:#0f172a; --card:#1b2336; --raised:#232d43; --text:#f1f5f9; --muted:#a3b0c2; --line:#334155;
+      --accent:#60a5fa; --accent-text:#0f172a; --accent-soft:#1e2c4a; --accent-line:#33508a;
+      --ok:#4ade80; --ok-soft:#14291f; --warn:#fbbf24; --warn-soft:#2e2410; --warn-line:#6b5314;
+      --bad:#f87171; --bad-soft:#2f1717; --info:#cbd5e1; --info-soft:#232d43; --flash:#3b3413;
+    }
   }
   * { box-sizing: border-box; }
-  body { margin:0; font:15px/1.5 system-ui, -apple-system, Segoe UI, sans-serif; background:var(--bg); color:var(--text); }
-  main { max-width: 900px; margin: 0 auto; padding: 24px 16px 64px; }
-  h1 { font-size: 1.5rem; margin: 0 0 4px; }
-  .muted { color: var(--muted); }
-  a { color: var(--accent); }
-  nav { display:flex; gap:4px; margin:20px 0 12px; border-bottom:1px solid var(--line); }
-  nav button { background:none; border:none; padding:8px 14px; color:var(--muted); cursor:pointer; font:inherit; border-bottom:2px solid transparent; }
-  nav button.active { color:var(--text); border-bottom-color:var(--accent); }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; margin:12px 0; }
-  textarea, input[type=text], input[type=password], select { width:100%; font:inherit; color:var(--text); background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:8px 10px; }
-  textarea { min-height: 64px; resize: vertical; }
-  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:10px; }
-  .row > * { flex: 1 1 auto; }
-  button.primary, button.plain { font:inherit; border-radius:8px; padding:8px 16px; cursor:pointer; border:1px solid var(--line); background:var(--card); color:var(--text); flex:0 0 auto; }
-  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
-  button:disabled { opacity:.6; cursor:wait; }
-  .examples button { font-size:.85rem; margin:4px 6px 0 0; padding:4px 10px; border-radius:14px; border:1px solid var(--line); background:var(--card); color:var(--muted); cursor:pointer; }
-  .badge { display:inline-block; font-weight:600; padding:2px 10px; border-radius:12px; font-size:.85rem; margin-bottom:8px; border:1px solid currentColor; }
-  .answered { color:var(--ok); } .contradictory { color:var(--warn); }
-  .insufficient_evidence, .unavailable, .error { color:var(--bad); }
-  .answer { font-size:1.1rem; margin:4px 0 10px; }
-  .source { border-top:1px solid var(--line); padding:10px 0; }
-  .source .head { font-weight:600; } .source .text { color:var(--muted); font-size:.92rem; }
-  .cited { color:var(--accent); font-size:.8rem; margin-left:6px; }
-  .note { border-left:3px solid var(--warn); padding-left:10px; margin:8px 0; }
-  table { width:100%; border-collapse:collapse; font-size:.88rem; }
-  th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
-  code { font-size:.85em; }
-  .hidden { display:none; }
-  .steps { list-style:none; padding:0; margin:0; }
-  .steps:not(:empty) { margin-bottom:12px; padding-bottom:8px; border-bottom:1px solid var(--line); }
-  .step { position:relative; padding:3px 0 3px 22px; }
-  .step::before { position:absolute; left:2px; content:"\2713"; color:var(--ok); }
-  .step.running::before { content:"\25CF"; color:var(--accent); animation:pulse 1s infinite; }
-  .step.failed::before { content:"\2717"; color:var(--bad); }
-  .step .time { color:var(--muted); font-size:.85rem; margin-left:8px; }
-  .step .detail { color:var(--muted); font-size:.88rem; }
-  @keyframes pulse { 50% { opacity:.25; } }
+  body { margin:0; font:16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--text); }
+  a { color:var(--accent); }
+  button { font:inherit; color:inherit; }
+  :focus-visible { outline:2px solid var(--accent); outline-offset:2px; border-radius:6px; }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 0 16px; }
+  .muted { color:var(--muted); }
+  .mono { font-family:var(--mono); font-size:.85em; }
+  .hidden { display:none !important; }
+  .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+  svg.icon { width:1.1em; height:1.1em; flex:none; vertical-align:-.18em; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+
+  /* header and tabs */
+  header { border-bottom:1px solid var(--line); background:var(--card); }
+  header .wrap { display:flex; align-items:center; gap:24px; flex-wrap:wrap; padding-top:14px; }
+  .brand { display:flex; align-items:center; gap:10px; margin-right:auto; padding-bottom:12px; }
+  .brand b { font-size:1.15rem; letter-spacing:-.01em; }
+  .brand span { font-size:.9rem; }
+  .logo { width:28px; height:28px; border-radius:8px; background:var(--accent); color:var(--accent-text); display:grid; place-items:center; }
+  [role=tablist] { display:flex; gap:4px; }
+  [role=tab] { background:none; border:0; border-bottom:2px solid transparent; padding:10px 12px; color:var(--muted); cursor:pointer; min-height:44px; }
+  [role=tab][aria-selected=true] { color:var(--text); border-bottom-color:var(--accent); font-weight:600; }
+  [role=tab]:hover { color:var(--text); }
+  main.wrap { padding-top:24px; padding-bottom:64px; }
+
+  /* cards, buttons, inputs */
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px; margin:0 0 16px; }
+  label.field { display:block; font-weight:600; margin-bottom:6px; }
+  textarea { width:100%; min-height:72px; resize:vertical; font:inherit; color:var(--text); background:var(--bg); border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
+  textarea:focus { border-color:var(--accent); outline:none; box-shadow:0 0 0 3px var(--accent-soft); }
+  .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; padding:0 16px; border-radius:10px; border:1px solid var(--line); background:var(--card); cursor:pointer; transition:background-color .15s, border-color .15s; }
+  .btn:hover { background:var(--raised); }
+  .btn.primary { background:var(--accent); border-color:var(--accent); color:var(--accent-text); font-weight:600; }
+  .btn.primary:hover { filter:brightness(1.08); }
+  .btn.small { min-height:36px; padding:0 12px; font-size:.9rem; }
+  .btn.danger:hover { color:var(--bad); border-color:var(--bad); background:var(--bad-soft); }
+  .btn:disabled { opacity:.6; cursor:progress; }
+  .row { display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-top:12px; }
+  .grow { flex:1 1 auto; }
+  .hint { font-size:.85rem; color:var(--muted); }
+
+  /* segmented control (radio buttons) */
+  .segmented { display:inline-flex; border:1px solid var(--line); border-radius:10px; padding:3px; background:var(--bg); }
+  .segmented label { position:relative; }
+  .segmented input { position:absolute; opacity:0; inset:0; margin:0; cursor:pointer; }
+  .segmented span { display:block; padding:7px 14px; border-radius:7px; color:var(--muted); font-size:.92rem; }
+  .segmented input:checked + span { background:var(--card); color:var(--text); font-weight:600; box-shadow:0 1px 2px rgb(0 0 0 / .12); }
+  .segmented input:focus-visible + span { outline:2px solid var(--accent); }
+
+  /* example questions */
+  .examples { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; align-items:center; }
+  .examples .hint { margin-right:2px; }
+  .chip-q { border:1px solid var(--line); background:var(--bg); color:var(--muted); border-radius:999px; padding:6px 12px; font-size:.86rem; cursor:pointer; text-align:left; transition:border-color .15s, color .15s; }
+  .chip-q:hover { border-color:var(--accent); color:var(--text); }
+
+  /* step timeline */
+  details.steps-box { border:1px solid var(--line); border-radius:10px; background:var(--bg); margin-bottom:16px; }
+  details.steps-box summary { cursor:pointer; padding:10px 14px; font-size:.92rem; color:var(--muted); list-style-position:inside; }
+  ol.steps { list-style:none; margin:0; padding:0 14px 10px; }
+  .step { display:grid; grid-template-columns:20px 1fr auto; column-gap:10px; padding:6px 0; border-top:1px solid var(--line); }
+  .step:first-child { border-top:0; }
+  .step .mark { width:18px; height:18px; display:grid; place-items:center; margin-top:3px; color:var(--ok); }
+  .step.running .mark { color:var(--accent); }
+  .step.failed .mark { color:var(--bad); }
+  .spinner { width:14px; height:14px; border-radius:50%; border:2px solid var(--accent-line); border-top-color:var(--accent); animation:spin .8s linear infinite; }
+  .step .time { font-size:.85rem; color:var(--muted); font-variant-numeric:tabular-nums; }
+  .step .detail { grid-column:2 / 4; font-size:.88rem; color:var(--muted); }
+  @keyframes spin { to { transform:rotate(360deg); } }
+
+  /* answer */
+  .status { display:inline-flex; align-items:center; gap:6px; font-weight:600; font-size:.9rem; padding:4px 12px; border-radius:999px; border:1px solid currentColor; }
+  .status.answered { color:var(--ok); background:var(--ok-soft); }
+  .status.contradictory { color:var(--warn); background:var(--warn-soft); }
+  .status.insufficient_evidence { color:var(--info); background:var(--info-soft); }
+  .status.unavailable, .status.error { color:var(--bad); background:var(--bad-soft); }
+  .answer-text { font-size:1.2rem; line-height:1.5; margin:12px 0 4px; }
+  .panel { border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin:14px 0; }
+  .panel.warn { border-color:var(--warn-line); background:var(--warn-soft); }
+  .panel h3 { margin:0 0 6px; font-size:.95rem; display:flex; align-items:center; gap:8px; }
+  .panel.warn h3 { color:var(--warn); }
+  .panel ul { margin:0; padding-left:18px; }
+  .conflict { margin:6px 0; }
+  .conflict .fact { font-weight:600; text-transform:capitalize; }
+  .values { display:flex; flex-wrap:wrap; gap:8px; margin-top:4px; }
+  .value { display:inline-flex; align-items:center; gap:6px; border:1px solid var(--warn-line); background:var(--card); border-radius:8px; padding:2px 4px 2px 10px; }
+  h2.section { font-size:1rem; margin:22px 0 8px; display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  ul.claims { margin:0; padding-left:20px; }
+  ul.claims li { margin:6px 0; }
+  .cite { font-family:var(--mono); font-size:.78rem; font-weight:600; border:1px solid var(--accent-line); background:var(--accent-soft); color:var(--accent); border-radius:6px; padding:1px 7px; margin-left:4px; cursor:pointer; min-height:24px; transition:background-color .15s; }
+  .cite:hover { background:var(--accent); color:var(--accent-text); }
+  .note { border-left:3px solid var(--line); padding:4px 0 4px 12px; margin:8px 0; color:var(--muted); font-size:.92rem; }
+  .meta { margin-top:18px; padding-top:12px; border-top:1px solid var(--line); font-size:.85rem; color:var(--muted); }
+
+  /* sources */
+  .source { border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin:10px 0; scroll-margin:80px; transition:background-color .6s; }
+  .source.is-cited { border-color:var(--accent-line); }
+  .source.flash { background:var(--flash); transition:none; }
+  .source .head { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .label { font-family:var(--mono); font-size:.78rem; font-weight:600; border-radius:6px; padding:1px 7px; background:var(--raised); color:var(--muted); }
+  .is-cited .label { background:var(--accent-soft); color:var(--accent); }
+  .tag { display:inline-flex; align-items:center; gap:4px; font-size:.78rem; border-radius:999px; padding:1px 9px; border:1px solid var(--line); color:var(--muted); }
+  .tag.cited { border-color:var(--accent-line); color:var(--accent); }
+  .tag.warn { border-color:var(--warn-line); color:var(--warn); background:var(--warn-soft); }
+  .source .text { color:var(--muted); font-size:.93rem; margin-top:6px; }
+  .source .text.clamped { display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+  .linkbtn { background:none; border:0; color:var(--accent); cursor:pointer; padding:4px 0; font-size:.88rem; }
+  .source .foot { margin-top:4px; font-size:.8rem; color:var(--muted); }
+
+  /* documents */
+  .drop { border:2px dashed var(--line); border-radius:12px; padding:28px 16px; text-align:center; transition:border-color .15s, background-color .15s; }
+  .drop.over { border-color:var(--accent); background:var(--accent-soft); }
+  .drop .big { font-weight:600; display:flex; align-items:center; justify-content:center; gap:8px; }
+  .result-line { margin-top:12px; font-size:.95rem; }
+  .table-wrap { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; font-size:.92rem; }
+  th { text-align:left; font-size:.8rem; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); font-weight:600; padding:8px 10px; border-bottom:1px solid var(--line); }
+  td { padding:10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  td .sub { font-family:var(--mono); font-size:.78rem; color:var(--muted); }
+  td.num { font-variant-numeric:tabular-nums; }
+  .tags { display:flex; gap:6px; flex-wrap:wrap; }
+
+  /* status tiles */
+  .tiles { display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:12px; }
+  .tile { border:1px solid var(--line); border-radius:10px; padding:12px 14px; background:var(--card); }
+  .tile .k { font-size:.8rem; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; }
+  .tile .v { font-size:1.15rem; font-weight:600; margin-top:2px; }
+  .tile .v.ok { color:var(--ok); } .tile .v.bad { color:var(--bad); }
+
+  @media (max-width: 600px) {
+    header .wrap { gap:0; }
+    .brand span { display:none; }
+    .answer-text { font-size:1.08rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition:none !important; animation-duration:0s !important; }
+    .spinner { animation:none; border-top-color:var(--accent-line); background:var(--accent); }
+  }
 </style>
 </head>
 <body>
-<main>
-  <h1>Crosscheck</h1>
-  <div class="muted">Questions that need facts from several documents. Answers cite their sources, and the
-    system says so when the documents disagree or do not contain the answer. Corpus: 46k Wikipedia paragraphs
-    (HotpotQA). <a href="/docs">REST API</a></div>
-
-  <nav>
-    <button data-tab="ask" class="active">Ask</button>
-    <button data-tab="documents">Documents</button>
-    <button data-tab="status">Status</button>
-  </nav>
-
-  <section id="tab-ask">
-    <div class="card">
-      <textarea id="question" maxlength="500" placeholder="Ask a question…"></textarea>
-      <div class="examples" id="examples"></div>
-      <div class="row">
-        <select id="mode" style="max-width:340px">
-          <option value="agent">agent: plans, searches in rounds, checks claims (slower)</option>
-          <option value="baseline">baseline: one search, one answer (faster)</option>
-        </select>
-        <button class="primary" id="ask">Ask</button>
+<header>
+  <div class="wrap">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>
       </div>
+      <b>Crosscheck</b><span class="muted">answers that cite, compare and refuse</span>
     </div>
-    <div class="card hidden" id="result">
-      <ol class="steps" id="steps"></ol>
+    <nav role="tablist" aria-label="Sections">
+      <button role="tab" id="tab-ask" aria-controls="panel-ask" aria-selected="true">Ask</button>
+      <button role="tab" id="tab-documents" aria-controls="panel-documents" aria-selected="false" tabindex="-1">Documents</button>
+      <button role="tab" id="tab-status" aria-controls="panel-status" aria-selected="false" tabindex="-1">Status</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- Ask -->
+  <section id="panel-ask" role="tabpanel" aria-labelledby="tab-ask">
+    <div class="card">
+      <label class="field" for="question">Ask a question about the documents</label>
+      <textarea id="question" maxlength="500" placeholder="e.g. Which actor from one film also appeared in a given TV series?"></textarea>
+      <div class="examples" id="examples"><span class="hint">Try:</span></div>
+      <div class="row">
+        <div class="segmented" role="radiogroup" aria-label="Mode">
+          <label><input type="radio" name="mode" value="agent" checked><span>Agent</span></label>
+          <label><input type="radio" name="mode" value="baseline"><span>Baseline</span></label>
+        </div>
+        <span class="hint grow" id="mode-hint">Plans, searches in rounds and checks claims across sources.</span>
+        <button class="btn primary" id="ask">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <span>Ask</span>
+        </button>
+      </div>
+      <div class="hint" style="margin-top:8px">Enter to ask, Shift+Enter for a new line.</div>
+    </div>
+
+    <div class="card hidden" id="result" aria-live="polite">
+      <details class="steps-box" id="steps-box" open>
+        <summary id="steps-summary">Working…</summary>
+        <ol class="steps" id="steps"></ol>
+      </details>
       <div id="answer"></div>
     </div>
   </section>
 
-  <section id="tab-documents" class="hidden">
+  <!-- Documents -->
+  <section id="panel-documents" role="tabpanel" aria-labelledby="tab-documents" class="hidden">
     <div class="card">
-      <div><b>Upload</b> <span class="muted">PDF, DOCX, HTML, Markdown or text, max 5 MB. Uploading a file with
-        the same name again updates it.</span></div>
-      <div class="row">
-        <input type="file" id="file" accept=".pdf,.docx,.html,.htm,.md,.txt">
-        <button class="primary" id="upload">Upload</button>
+      <div class="drop" id="drop">
+        <div class="big">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg>
+          Drop a file here to add it to the index
+        </div>
+        <div class="hint" style="margin:6px 0 12px">PDF, DOCX, HTML, Markdown or text, up to 5 MB. A file with the same name replaces the earlier version.</div>
+        <label class="btn small" for="file">Choose a file</label>
+        <input type="file" id="file" class="sr-only" accept=".pdf,.docx,.html,.htm,.md,.txt">
       </div>
-      <div id="upload-msg" class="muted" style="margin-top:8px"></div>
+      <div id="upload-msg" class="result-line" role="status"></div>
     </div>
     <div class="card">
-      <div><b>Delete</b> <span class="muted">Removes the document and all its chunks from the index.</span></div>
-      <div class="row">
-        <input type="text" id="delete-id" placeholder="Document ID">
-        <button class="plain" id="delete">Delete</button>
+      <div class="row" style="margin-top:0">
+        <h2 class="section grow" style="margin:0">Indexed documents</h2>
+        <div class="segmented" role="radiogroup" aria-label="Which documents to list">
+          <label><input type="radio" name="docfilter" value="uploaded" checked><span>Uploaded</span></label>
+          <label><input type="radio" name="docfilter" value="all"><span>All</span></label>
+        </div>
+        <button class="btn small" id="first">First page</button>
+        <button class="btn small" id="next">Next page</button>
       </div>
-      <div id="delete-msg" class="muted" style="margin-top:8px"></div>
-    </div>
-    <div class="card">
-      <div class="row" style="margin-top:0"><b>Documents</b>
-        <button class="plain" id="refresh">Refresh</button><button class="plain" id="next">Next page</button></div>
-      <table><thead><tr><th>ID</th><th>Title</th><th>Format</th><th>Chunks</th><th>Updated</th></tr></thead>
-        <tbody id="docs"></tbody></table>
+      <div id="docs-msg" class="hint" role="status" style="margin-top:6px"></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Document</th><th>Format</th><th>Chunks</th><th>Updated</th><th>Notes</th><th><span class="sr-only">Actions</span></th></tr></thead>
+          <tbody id="docs"></tbody>
+        </table>
+      </div>
     </div>
   </section>
 
-  <section id="tab-status" class="hidden"><div class="card" id="status">Loading…</div></section>
+  <!-- Status -->
+  <section id="panel-status" role="tabpanel" aria-labelledby="tab-status" class="hidden">
+    <div class="tiles" id="status"></div>
+    <p class="hint">REST API documentation: <a href="/docs">/docs</a>. Answers stream from <code>/api/ask/stream</code>; the same answer as one response: <code>/api/ask</code>.</p>
+  </section>
 </main>
 
 <script>
-// All server text is inserted with textContent (never innerHTML), so uploaded documents
-// cannot inject markup or scripts into this page.
-const EXAMPLES = [
+// Server text (answers, document titles and text) is always inserted with textContent,
+// never as HTML, so an uploaded document cannot inject markup or scripts into this page.
+const FALLBACK_EXAMPLES = [
   "Which Emmett's Mark actor also played in the HBO series The Wire?",
-  "Chikku Bhukku is based on a 2003 movie, which was directed by whom?",
   "Who was born first, Daphne du Maurier or Pietro di Donato?",
   "Who won the 2030 FIFA World Cup?",
 ];
-const STATUS = { answered: "Answered", contradictory: "Sources disagree",
-  insufficient_evidence: "Not enough evidence in the documents", unavailable: "Temporarily unavailable" };
+const STATUS = {
+  answered: ["Answered", "check"], contradictory: ["Sources disagree", "alert"],
+  insufficient_evidence: ["Not enough evidence in the documents", "info"],
+  unavailable: ["Temporarily unavailable", "x"], error: ["Error", "x"],
+};
+const MODE_HINTS = { agent: "Plans, searches in rounds and checks claims across sources.",
+                     baseline: "One search and one answer: faster, no claim check." };
+const STEP_NAMES = { plan: "Planning the question", retrieve: "Searching the documents",
+  grade: "Checking whether the evidence is enough", extract: "Extracting claims, checking for conflicts",
+  answer: "Writing and verifying the answer" };
+const ICONS = {  // stroke icons, 24x24 (Lucide shapes)
+  check: [["path", { d: "M20 6 9 17l-5-5" }]],
+  alert: [["path", { d: "M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" }],
+          ["path", { d: "M12 9v4" }], ["path", { d: "M12 17h.01" }]],
+  info: [["circle", { cx: 12, cy: 12, r: 10 }], ["path", { d: "M12 16v-4" }], ["path", { d: "M12 8h.01" }]],
+  x: [["path", { d: "M18 6 6 18" }], ["path", { d: "m6 6 12 12" }]],
+  link: [["path", { d: "M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7" }],
+         ["path", { d: "M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" }]],
+  trash: [["path", { d: "M3 6h18" }], ["path", { d: "M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" }],
+          ["path", { d: "M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" }]],
+};
 const $ = (id) => document.getElementById(id);
+const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function el(tag, text, cls) {
   const node = document.createElement(tag);
   if (text !== undefined && text !== null) node.textContent = text;
   if (cls) node.className = cls;
   return node;
+}
+
+function icon(name) {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("class", "icon");
+  svg.setAttribute("aria-hidden", "true");
+  for (const [tag, attrs] of ICONS[name]) {
+    const part = document.createElementNS(ns, tag);
+    for (const [k, v] of Object.entries(attrs)) part.setAttribute(k, v);
+    svg.appendChild(part);
+  }
+  return svg;
 }
 
 async function api(path, options = {}) {
@@ -142,27 +311,49 @@ async function api(path, options = {}) {
   return body;
 }
 
-document.querySelectorAll("nav button").forEach((b) => b.addEventListener("click", () => {
-  document.querySelectorAll("nav button").forEach((x) => x.classList.toggle("active", x === b));
-  for (const tab of ["ask", "documents", "status"]) $("tab-" + tab).classList.toggle("hidden", tab !== b.dataset.tab);
-  if (b.dataset.tab === "documents") loadDocs();
-  if (b.dataset.tab === "status") loadStatus();
-}));
+function duration(ms) { return ms < 1000 ? Math.round(ms) + " ms" : (ms / 1000).toFixed(1) + " s"; }
 
-for (const q of EXAMPLES) {
-  const b = el("button", q);
-  b.addEventListener("click", () => { $("question").value = q; });
-  $("examples").appendChild(b);
+// ---- tabs (keyboard: arrow keys; the URL hash keeps the open tab) ----
+const TABS = ["ask", "documents", "status"];
+function openTab(name, focus = false, fromUrl = false) {
+  for (const t of TABS) {
+    const tab = $("tab-" + t), selected = t === name;
+    tab.setAttribute("aria-selected", selected);
+    tab.tabIndex = selected ? 0 : -1;
+    $("panel-" + t).classList.toggle("hidden", !selected);
+    if (selected && focus) tab.focus();
+  }
+  if (!fromUrl && location.hash !== "#" + name) history.pushState(null, "", "#" + name);
+  if (name === "documents") loadDocs();
+  if (name === "status") loadStatus();
+}
+for (const t of TABS) {
+  $("tab-" + t).addEventListener("click", () => openTab(t));
+  $("tab-" + t).addEventListener("keydown", (e) => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (step) openTab(TABS[(TABS.indexOf(t) + step + TABS.length) % TABS.length], true);
+  });
 }
 
-// ---- live steps (POST /api/ask/stream sends server-sent events) ----
-const STEP_NAMES = { plan: "Planning the question", retrieve: "Searching the documents",
-  grade: "Checking whether the evidence is enough", extract: "Extracting claims, checking for conflicts",
-  answer: "Writing and verifying the answer" };
-let running = null;  // the step in progress: { row, started }
-setInterval(() => { if (running) running.row.querySelector(".time").textContent = duration(performance.now() - running.started); }, 250);
+// ---- ask ----
+document.querySelectorAll("input[name=mode]").forEach((r) =>
+  r.addEventListener("change", () => { $("mode-hint").textContent = MODE_HINTS[r.value]; }));
 
-function duration(ms) { return ms < 1000 ? Math.round(ms) + " ms" : (ms / 1000).toFixed(1) + " s"; }
+async function loadExamples() {
+  let questions = [];
+  try { questions = (await api("/api/examples")).questions; } catch (err) { /* keep the fallback */ }
+  for (const q of (questions.length ? questions : FALLBACK_EXAMPLES)) {
+    const b = el("button", q, "chip-q");
+    b.addEventListener("click", () => { $("question").value = q; $("question").focus(); });
+    $("examples").appendChild(b);
+  }
+}
+
+let running = null;  // the step in progress: { row, started }
+let askStarted = 0;
+setInterval(() => {
+  if (running) running.row.querySelector(".time").textContent = duration(performance.now() - running.started);
+}, 250);
 
 function describe(step, d) {
   const titles = (list) => list.slice(0, 4).join(", ") + (list.length > 4 ? ", …" : "");
@@ -172,7 +363,7 @@ function describe(step, d) {
     `Found ${d.found.length} passages` + (d.found.length ? ": " + titles(d.found) : "");
   if (step === "grade") text = d.sufficient ? "Enough to answer" : "Missing: " + d.missing;
   if (step === "extract") text = `${d.n_claims} claims, ` + (d.conflicts.length ? `${d.conflicts.length} possible conflict(s)` : "no conflicts");
-  if (step === "answer") text = STATUS[d.status] || d.status;
+  if (step === "answer") text = (STATUS[d.status] || [d.status])[0];
   return text + (d.note ? " (" + d.note + ")" : "");
 }
 
@@ -180,11 +371,15 @@ function onStep(s) {
   if (s.phase === "start") {
     const round = s.detail.round > 1 ? ` (round ${s.detail.round})` : "";
     const row = el("li", null, "step running");
-    row.append(el("span", (STEP_NAMES[s.step] || s.step) + round), el("span", "", "time"), el("div", "", "detail"));
+    const mark = el("span", null, "mark");
+    mark.appendChild(el("span", null, "spinner"));
+    row.append(mark, el("span", (STEP_NAMES[s.step] || s.step) + round), el("span", "", "time"), el("div", "", "detail"));
     $("steps").appendChild(row);
+    $("steps-summary").textContent = (STEP_NAMES[s.step] || s.step) + round + "…";
     running = { row, started: performance.now() };
   } else if (running) {
     running.row.classList.remove("running");
+    running.row.querySelector(".mark").replaceChildren(icon("check"));
     running.row.querySelector(".time").textContent = duration(s.detail.ms);
     running.row.querySelector(".detail").textContent = describe(s.step, s.detail);
     running = null;
@@ -197,7 +392,7 @@ async function askStream(question, mode) {
   if (!resp.ok) {
     const body = await resp.json().catch(() => null);
     const detail = body && body.detail;
-    throw new Error(typeof detail === "string" ? detail : JSON.stringify(detail || resp.statusText));
+    throw new Error(typeof detail === "string" ? detail : "The question was not accepted.");
   }
   const reader = resp.body.pipeThrough(new TextDecoderStream()).getReader();
   let buffer = "";
@@ -218,103 +413,281 @@ async function askStream(question, mode) {
   }
 }
 
+function statusBadge(status) {
+  const [text, name] = STATUS[status] || [status, "info"];
+  const badge = el("span", null, "status " + status);
+  badge.append(icon(name), el("span", text));
+  return badge;
+}
+
+function citeChip(label, title) {
+  const b = el("button", label, "cite");
+  b.setAttribute("aria-label", `Show source ${label}` + (title ? `: ${title}` : ""));
+  b.addEventListener("click", () => showSource(label));
+  return b;
+}
+
+function showSource(label) {
+  const card = $("src-" + label);
+  if (!card) return;
+  if (card.classList.contains("hidden")) setSourceFilter("all");
+  card.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "center" });
+  card.classList.add("flash");
+  card.focus({ preventScroll: true });
+  setTimeout(() => card.classList.remove("flash"), 900);
+}
+
+function setSourceFilter(which) {
+  document.querySelectorAll("input[name=srcfilter]").forEach((r) => { r.checked = r.value === which; });
+  document.querySelectorAll(".source").forEach((card) =>
+    card.classList.toggle("hidden", which === "cited" && !card.classList.contains("is-cited")));
+}
+
 function renderAnswer(a) {
   const box = $("answer");
-  box.replaceChildren();
-  box.appendChild(el("span", STATUS[a.status] || a.status, "badge " + a.status));
-  box.appendChild(el("div", a.answer, "answer"));
-  if (a.claims.length) {
-    box.appendChild(el("b", "Claims and their sources"));
-    const ul = el("ul");
-    for (const c of a.claims) ul.appendChild(el("li", c.text + "  " + c.sources.map((s) => "[" + s + "]").join(" ")));
-    box.appendChild(ul);
+  const titles = Object.fromEntries(a.retrieved.map((s) => [s.label, s.title]));
+  box.replaceChildren(statusBadge(a.status), el("div", a.answer, "answer-text"));
+
+  if (a.conflicts.length) {
+    const panel = el("div", null, "panel warn");
+    const h = el("h3");
+    h.append(icon("alert"), el("span", "The cited sources disagree"));
+    panel.appendChild(h);
+    for (const c of a.conflicts) {
+      const row = el("div", null, "conflict");
+      row.appendChild(el("div", `${c.subject} · ${c.attribute}`, "fact"));
+      const values = el("div", null, "values");
+      for (const [value, labels] of Object.entries(c.values)) {
+        const v = el("span", null, "value");
+        v.appendChild(el("span", value));
+        for (const label of labels) v.appendChild(citeChip(label, titles[label]));
+        values.appendChild(v);
+      }
+      row.appendChild(values);
+      panel.appendChild(row);
+    }
+    box.appendChild(panel);
   }
   if (a.refusal_reason) box.appendChild(el("div", "Why: " + a.refusal_reason, "note"));
   for (const w of a.warnings) box.appendChild(el("div", w, "note"));
-  const cited = new Set(a.citations.map((c) => c.label));
-  box.appendChild(el("h3", "Sources"));
-  if (!a.retrieved.length) box.appendChild(el("div", "No sources retrieved.", "muted"));
-  for (const s of a.retrieved) {
-    const div = el("div", null, "source");
-    const head = el("div", `[${s.label}] ${s.title}`, "head");
-    head.appendChild(el("span", cited.has(s.label) ? "cited" : "retrieved", "cited"));
-    div.append(head, el("div", s.text, "text"), el("div", s.doc_id + (s.page ? `, page ${s.page}` : ""), "muted"));
-    box.appendChild(div);
+
+  if (a.claims.length) {
+    box.appendChild(el("h2", "Evidence for each claim", "section"));
+    const ul = el("ul", null, "claims");
+    for (const c of a.claims) {
+      const li = el("li", c.text);
+      for (const label of c.sources) li.appendChild(citeChip(label, titles[label]));
+      ul.appendChild(li);
+    }
+    box.appendChild(ul);
   }
+
+  const cited = new Set(a.citations.map((c) => c.label));
+  const head = el("h2", null, "section");
+  head.appendChild(el("span", `Sources (${a.retrieved.length})`));
+  if (a.retrieved.length) {
+    const seg = el("div", null, "segmented");
+    seg.setAttribute("role", "radiogroup");
+    seg.setAttribute("aria-label", "Which sources to show");
+    for (const [value, text] of [["all", "All"], ["cited", `Cited (${cited.size})`]]) {
+      const label = el("label");
+      const input = el("input");
+      Object.assign(input, { type: "radio", name: "srcfilter", value, checked: value === "all" });
+      input.addEventListener("change", () => setSourceFilter(value));
+      label.append(input, el("span", text));
+      seg.appendChild(label);
+    }
+    head.appendChild(seg);
+  }
+  box.appendChild(head);
+  if (!a.retrieved.length) box.appendChild(el("div", "No sources were retrieved.", "muted"));
+  for (const s of a.retrieved) {
+    const card = el("article", null, "source" + (cited.has(s.label) ? " is-cited" : ""));
+    card.id = "src-" + s.label;
+    card.tabIndex = -1;
+    const top = el("div", null, "head");
+    top.append(el("span", s.label, "label"), el("b", s.title));
+    if (cited.has(s.label)) top.appendChild(el("span", "cited", "tag cited"));
+    if (s.via) {
+      const via = el("span", null, "tag");
+      via.title = "Found because a top passage names this document's title";
+      via.append(icon("link"), el("span", "linked from " + s.via));
+      top.appendChild(via);
+    }
+    const text = el("div", s.text, "text" + (s.text.length > 320 ? " clamped" : ""));
+    card.append(top, text);
+    if (s.text.length > 320) {
+      const more = el("button", "Show more", "linkbtn");
+      more.setAttribute("aria-expanded", "false");
+      more.addEventListener("click", () => {
+        const open = text.classList.toggle("clamped") === false;
+        more.textContent = open ? "Show less" : "Show more";
+        more.setAttribute("aria-expanded", String(open));
+      });
+      card.appendChild(more);
+    }
+    card.appendChild(el("div", s.doc_id + (s.page ? ` · page ${s.page}` : ""), "foot mono"));
+    box.appendChild(card);
+  }
+
+  const u = a.usage || {};
+  const parts = [`${a.usage?.hops !== undefined ? "agent" : "baseline"}`, duration(performance.now() - askStarted)];
+  if (u.llm_calls) parts.push(`${u.llm_calls} LLM call${u.llm_calls > 1 ? "s" : ""}` +
+                              (u.llm_calls_uncached < u.llm_calls ? ` (${u.llm_calls - u.llm_calls_uncached} from cache)` : ""));
+  if (u.input_tokens !== undefined) parts.push(`${(u.input_tokens + u.output_tokens).toLocaleString()} tokens`);
+  if (u.cost_usd !== undefined) parts.push(`$${u.cost_usd.toFixed(4)}`);
+  if (u.fell_back) parts.push("used the fallback model");
+  box.appendChild(el("div", parts.join(" · "), "meta"));
 }
 
 async function ask() {
   const question = $("question").value.trim();
+  if (question.length < 3) { $("question").focus(); return; }
   const button = $("ask");
   button.disabled = true;
-  button.textContent = "Thinking…";
+  button.querySelector("span").textContent = "Working…";
   $("steps").replaceChildren();
   $("answer").replaceChildren();
+  $("steps-box").open = true;
+  $("steps-summary").textContent = "Starting…";
   $("result").classList.remove("hidden");
+  askStarted = performance.now();
   try {
-    renderAnswer(await askStream(question, $("mode").value));
+    const answer = await askStream(question, document.querySelector("input[name=mode]:checked").value);
+    const n = $("steps").children.length;
+    $("steps-summary").textContent = `How it was answered: ${n} steps in ${duration(performance.now() - askStarted)}`;
+    $("steps-box").open = false;
+    renderAnswer(answer);
   } catch (err) {
-    if (running) running.row.classList.replace("running", "failed");
-    $("answer").replaceChildren(el("span", "Error", "badge error"), el("div", err.message));
+    if (running) {
+      running.row.classList.replace("running", "failed");
+      running.row.querySelector(".mark").replaceChildren(icon("x"));
+    }
+    $("steps-summary").textContent = "Stopped";
+    $("answer").replaceChildren(statusBadge("error"), el("div", err.message, "answer-text"));
   } finally {
     running = null;
     button.disabled = false;
-    button.textContent = "Ask";
+    button.querySelector("span").textContent = "Ask";
   }
 }
 $("ask").addEventListener("click", ask);
 $("question").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask(); } });
 
-let nextOffset = null;
+// ---- documents ----
+let pageOffset = null, nextOffset = null;
 async function loadDocs(offset = null) {
-  const page = await api("/api/documents?limit=50" + (offset ? "&offset=" + encodeURIComponent(offset) : ""));
-  nextOffset = page.next_offset;
-  $("next").disabled = !nextOffset;
-  $("docs").replaceChildren(...page.documents.map((d) => {
-    const tr = el("tr");
-    for (const v of [d.doc_id, d.title, d.format, d.n_chunks, (d.updated_at || "").slice(0, 16)]) tr.appendChild(el("td", v));
-    return tr;
-  }));
+  const uploadedOnly = document.querySelector("input[name=docfilter]:checked").value === "uploaded";
+  try {
+    const page = await api("/api/documents?limit=50" + (uploadedOnly ? "&uploaded=true" : "") +
+                           (offset ? "&offset=" + encodeURIComponent(offset) : ""));
+    pageOffset = offset;
+    nextOffset = page.next_offset;
+    $("next").disabled = !nextOffset;
+    $("first").disabled = !pageOffset;
+    $("docs-msg").textContent = page.documents.length ? "" : uploadedOnly
+      ? "No uploaded documents yet. Drop a file above, or choose All to browse the corpus."
+      : "No documents yet: upload one, or run scripts/quickstart.py.";
+    $("docs").replaceChildren(...page.documents.map(docRow));
+  } catch (err) { $("docs-msg").textContent = "Could not load documents: " + err.message; }
 }
-$("refresh").addEventListener("click", () => loadDocs());
+
+function docRow(d) {
+  const tr = el("tr");
+  const name = el("td");
+  name.append(el("div", d.title), el("div", d.doc_id, "sub"));
+  const notes = el("td");
+  const tags = el("div", null, "tags");
+  if (d.doc_id.startsWith("up_")) tags.appendChild(el("span", "uploaded", "tag cited"));
+  const conflicts = Object.keys(d.possible_conflicts || {}).length;
+  const dups = Object.keys(d.near_duplicates || {}).length;
+  if (conflicts) {
+    const t = el("span", null, "tag warn");
+    t.title = "Passages very similar to existing ones but stating different facts; answers using them may report that sources disagree.";
+    t.append(icon("alert"), el("span", `${conflicts} possible conflict${conflicts > 1 ? "s" : ""}`));
+    tags.appendChild(t);
+  }
+  if (dups) tags.appendChild(el("span", `${dups} near-duplicate${dups > 1 ? "s" : ""} skipped`, "tag"));
+  notes.appendChild(tags);
+  const action = el("td");
+  const del = el("button", null, "btn small danger");
+  del.append(icon("trash"), el("span", "Delete"));
+  del.setAttribute("aria-label", `Delete ${d.title}`);
+  del.addEventListener("click", () => deleteDoc(d));
+  action.appendChild(del);
+  const updated = d.updated_at ? new Date(d.updated_at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "";
+  tr.append(name, el("td", d.format), el("td", d.n_chunks, "num"), el("td", updated), notes, action);
+  return tr;
+}
+
+async function deleteDoc(d) {
+  if (!confirm(`Delete "${d.title}"?\n\nThis removes the document and all its chunks from the index. It cannot be undone.`)) return;
+  try {
+    await api("/api/documents/" + encodeURIComponent(d.doc_id), { method: "DELETE" });
+    await loadDocs(pageOffset);
+    $("docs-msg").textContent = `Deleted "${d.title}". ` + $("docs-msg").textContent;
+  } catch (err) { $("docs-msg").textContent = "Could not delete: " + err.message; }
+}
+$("first").addEventListener("click", () => loadDocs());
+document.querySelectorAll("input[name=docfilter]").forEach((r) => r.addEventListener("change", () => loadDocs()));
 $("next").addEventListener("click", () => nextOffset && loadDocs(nextOffset));
 
-$("upload").addEventListener("click", async () => {
-  const file = $("file").files[0];
-  if (!file) { $("upload-msg").textContent = "Choose a file first."; return; }
+const UPLOAD_STATUS = { added: "Added", updated: "Updated (replaced the earlier version)",
+  unchanged: "Already indexed, unchanged", duplicate: "Not added: same content as" };
+async function upload(file) {
+  if (!file) return;
+  const msg = $("upload-msg");
+  msg.replaceChildren(el("span", `Uploading ${file.name}…`, "muted"));
   const form = new FormData();
   form.append("file", file);
-  $("upload-msg").textContent = "Uploading…";
   try {
     const r = await api("/api/documents", { method: "POST", body: form });
-    $("upload-msg").textContent = `${r.doc_id}: ${r.status}, ${r.n_chunks} chunk(s), ${r.n_near_duplicates} ` +
-      `near-duplicate(s), ${r.n_possible_conflicts} possible conflict(s)` + (r.duplicate_of ? `, duplicate of ${r.duplicate_of}` : "");
+    const line = el("div", null, "tags");
+    line.appendChild(el("b", `${file.name}: ${UPLOAD_STATUS[r.status] || r.status}` + (r.duplicate_of ? " " + r.duplicate_of : "")));
+    if (r.n_chunks) line.appendChild(el("span", `${r.n_chunks} chunk${r.n_chunks > 1 ? "s" : ""}`, "tag"));
+    if (r.n_near_duplicates) line.appendChild(el("span", `${r.n_near_duplicates} near-duplicate(s) skipped`, "tag"));
+    if (r.n_possible_conflicts) {
+      const t = el("span", null, "tag warn");
+      t.append(icon("alert"), el("span", `${r.n_possible_conflicts} possible conflict(s) with existing documents`));
+      line.appendChild(t);
+    }
+    msg.replaceChildren(line);
     loadDocs();
-  } catch (err) { $("upload-msg").textContent = "Error: " + err.message; }
-});
+  } catch (err) { msg.replaceChildren(el("span", "Upload failed: " + err.message)); }
+}
+$("file").addEventListener("change", () => { upload($("file").files[0]); $("file").value = ""; });
+const drop = $("drop");
+for (const type of ["dragenter", "dragover"]) drop.addEventListener(type, (e) => { e.preventDefault(); drop.classList.add("over"); });
+for (const type of ["dragleave", "drop"]) drop.addEventListener(type, (e) => { e.preventDefault(); drop.classList.remove("over"); });
+drop.addEventListener("drop", (e) => upload(e.dataTransfer.files[0]));
 
-$("delete").addEventListener("click", async () => {
-  const id = $("delete-id").value.trim();
-  try {
-    await api("/api/documents/" + encodeURIComponent(id), { method: "DELETE" });
-    $("delete-msg").textContent = "Deleted " + id + ".";
-    loadDocs();
-  } catch (err) { $("delete-msg").textContent = "Error: " + err.message; }
-});
-
+// ---- status ----
 async function loadStatus() {
+  const tiles = $("status");
   try {
     const s = await api("/api/status");
-    const ul = el("ul");
-    for (const line of [
-      `Qdrant: ${s.qdrant}`, `Memory: ${s.memory_mb} MB`, `Default mode: ${s.default_mode}`,
-      `Reranker: ${s.rerank ? "on" : "off"}`,
-      `Tracing: ${s.tracing ? "on (Arize Phoenix, http://localhost:6006 with docker compose)" : "off"}`,
-      `LLM calls since start: ${s.llm_calls} (${s.llm_cached_calls} from cache), cost $${s.llm_cost_usd}`,
-    ]) ul.appendChild(el("li", line));
-    $("status").replaceChildren(ul);
-  } catch (err) { $("status").textContent = "Error: " + err.message; }
+    const tile = (k, v, cls) => { const t = el("div", null, "tile"); t.append(el("div", k, "k"), el("div", v, "v " + (cls || ""))); return t; };
+    const tracing = tile("Tracing", s.tracing ? "on" : "off", s.tracing ? "ok" : "");
+    if (s.tracing) {
+      const a = el("a", "Open Phoenix (localhost:6006)");
+      a.href = "http://localhost:6006";
+      a.target = "_blank";
+      a.rel = "noopener";
+      tracing.appendChild(a);
+    }
+    tiles.replaceChildren(
+      tile("Vector database", s.qdrant === "ok" ? "reachable" : s.qdrant, s.qdrant === "ok" ? "ok" : "bad"),
+      tile("Default mode", s.default_mode), tile("Reranker", s.rerank ? "on" : "off"), tracing,
+      tile("Memory", `${s.memory_mb} MB`),
+      tile("LLM calls since start", `${s.llm_calls} (${s.llm_cached_calls} cached)`),
+      tile("LLM cost since start", `$${s.llm_cost_usd.toFixed(4)}`));
+  } catch (err) { tiles.replaceChildren(el("div", "Could not load status: " + err.message)); }
 }
+
+function tabFromHash() { openTab(TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "ask", false, true); }
+window.addEventListener("hashchange", tabFromHash);  // links and back/forward
+loadExamples();
+tabFromHash();
 </script>
 </body>
 </html>

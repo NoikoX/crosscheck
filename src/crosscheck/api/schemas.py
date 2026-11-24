@@ -18,6 +18,7 @@ class SourceOut(BaseModel):
     title: str
     text: str
     page: int | None = None
+    via: str | None = None  # found through a title link from this passage
 
 
 class AnswerOut(BaseModel):
@@ -29,14 +30,14 @@ class AnswerOut(BaseModel):
     retrieved: list[SourceOut]
     warnings: list[str]
     refusal_reason: str | None
+    conflicts: list[dict]  # agent: {"subject", "attribute", "values": {value: [labels]}}
     usage: dict
 
     @classmethod
     def from_answer(cls, a: RAGAnswer) -> "AnswerOut":
         def source(c: Citation) -> SourceOut:
-            return SourceOut(
-                label=c.label, doc_id=c.doc_id, title=c.title, text=c.text, page=c.page
-            )
+            return SourceOut(label=c.label, doc_id=c.doc_id, title=c.title, text=c.text,
+                             page=c.page, via=c.via)  # fmt: skip
 
         # The per-call log is for evaluation; the trace (steps, queries) stays for transparency.
         usage = {k: v for k, v in (a.usage or {}).items() if k != "llm_call_log"}
@@ -49,6 +50,7 @@ class AnswerOut(BaseModel):
             retrieved=[source(c) for c in a.retrieved],
             warnings=a.warnings,
             refusal_reason=a.refusal_reason,
+            conflicts=a.conflicts,
             usage=usage,
         )
 

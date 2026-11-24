@@ -77,6 +77,19 @@ def copy_collection(
             return copied
 
 
+def save_example_questions(client: QdrantClient, index_name: str, questions: list[str]) -> None:
+    """Store a few questions this index can answer; the page offers them as examples.
+    Qdrant merges collection metadata, so the embedding-model record stays."""
+    client.update_collection(
+        chunks_collection(index_name), metadata={"example_questions": questions}
+    )
+
+
+def load_example_questions(client: QdrantClient, index_name: str) -> list[str]:
+    meta = client.get_collection(chunks_collection(index_name)).config.metadata or {}
+    return list(meta.get("example_questions", []))
+
+
 def check_embedding_model(
     client: QdrantClient, collection: str, embedding_model: str, dimensions: int
 ) -> None:

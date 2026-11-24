@@ -92,9 +92,17 @@ def create_app(services: Services) -> FastAPI:
             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
         )
 
+    @app.get("/api/examples")
+    def examples() -> dict:
+        """Example questions stored with the index; empty if it has none."""
+        return {"questions": services.example_questions()}
+
     @app.get("/api/documents", response_model=DocumentPage)
-    def list_documents(limit: int = 50, offset: str | None = None) -> DocumentPage:
-        docs, next_offset = services.list_documents(limit, offset)
+    def list_documents(
+        limit: int = 50, offset: str | None = None, uploaded: bool = False
+    ) -> DocumentPage:
+        """uploaded=true lists only uploaded files, not the corpus."""
+        docs, next_offset = services.list_documents(limit, offset, uploads_only=uploaded)
         return DocumentPage(documents=docs, next_offset=str(next_offset) if next_offset else None)
 
     @app.get("/api/documents/{doc_id}")

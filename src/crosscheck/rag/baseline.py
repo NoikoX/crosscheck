@@ -33,6 +33,7 @@ def to_sources(chunks) -> list[Citation]:
             title=c.title,
             text=c.text,
             page=c.payload.get("page"),
+            via=c.via,
         )
         for i, c in enumerate(chunks, start=1)
     ]

@@ -40,6 +40,7 @@ class Citation:
     title: str
     text: str
     page: int | None = None
+    via: str | None = None  # title of the passage whose title link found it
 
 
 @dataclass
@@ -53,6 +54,9 @@ class RAGAnswer:
     warnings: list[str] = field(default_factory=list)
     refusal_reason: str | None = None
     usage: dict = field(default_factory=dict)  # model, tokens, cost, latencies
+    # Agent only: facts on which cited sources disagree, as found by the claim check
+    # ({"subject", "attribute", "values": {value: [source labels]}}).
+    conflicts: list[dict] = field(default_factory=list)
 
 
 @dataclass

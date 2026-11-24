@@ -15,7 +15,7 @@ from itertools import islice
 from crosscheck.config import load_config, load_secrets
 from crosscheck.data.hotpotqa import build, example_questions
 from crosscheck.index.embeddings import make_openai_embedder
-from crosscheck.index.qdrant_store import connect, ensure_collections
+from crosscheck.index.qdrant_store import connect, ensure_collections, save_example_questions
 from crosscheck.index.registry import DocumentIndex
 from crosscheck.index.sparse import BM25Encoder
 from crosscheck.ingestion.loaders import load_corpus_record
@@ -67,8 +67,10 @@ def main() -> None:
         f"\nDone: {len(docs)} paragraphs in '{name}' ({added} new), "
         f"{embedder.tokens_used:,} embedding tokens, about ${cost:.3f}."
     )
+    examples = example_questions(result.gold, n=6)
+    save_example_questions(client, name, examples)  # the page offers these
     print("\nOpen http://localhost:8000 and try:")
-    for question in example_questions(result.gold):
+    for question in examples:
         print(f"  - {question}")
 
 

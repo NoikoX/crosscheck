@@ -251,7 +251,8 @@ def answer_node(state: AgentState, deps: Deps) -> dict:
     on_cited = [c for c in conflicts if cited & {s for srcs in c["values"].values() for s in srcs}]
     if status == "answered" and on_cited:
         status = "contradictory"
-        warnings.append(f"Claim check found sources disagreeing: {on_cited}")
+        facts = "; ".join(f"{c['subject']} / {c['attribute']}" for c in on_cited)
+        warnings.append(f"The claim check found cited sources disagreeing on: {facts}.")
     elif status == "contradictory" and not conflicts:
         warnings.append("The model reported a contradiction that the claim check did not find.")
     if on_cited:  # who flagged the contradiction, for the evaluation
@@ -273,6 +274,7 @@ def answer_node(state: AgentState, deps: Deps) -> dict:
         retrieved=sources,
         warnings=warnings,
         refusal_reason=decision.refusal_reason,
+        conflicts=on_cited,
     )
     return _finish(state, result, usage, [_llm_record("answer", r)], None)
 

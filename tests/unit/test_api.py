@@ -7,14 +7,21 @@ from qdrant_client import QdrantClient
 from crosscheck.api.main import create_app
 from crosscheck.api.services import Services
 from crosscheck.config import load_config
-from crosscheck.index.qdrant_store import ensure_collections
+from crosscheck.index.qdrant_store import (
+    check_embedding_model,
+    ensure_collections,
+    save_example_questions,
+)
 from crosscheck.index.registry import DocumentIndex
 from crosscheck.ingestion.documents import Document, Section
 from crosscheck.rag.schemas import Citation, RAGAnswer, Step
 from tests.fakes import FakeSparse, HashEmbedder
 
 CFG = load_config()
-SOURCE = Citation("S1", "c1", "hp_1", "John Doman", "John Doman played Rawls in The Wire.")
+SOURCE = Citation("S1", "c1", "hp_1", "John Doman", "John Doman played Rawls in The Wire.",
+                  via="Emmett's Mark")  # fmt: skip
+CONFLICT = {"subject": "john doman", "attribute": "born",
+            "values": {"1945": ["S1"], "1946": ["S2"]}}  # fmt: skip
 
 
 class FixedQA:
@@ -36,6 +43,7 @@ class FixedQA:
             citations=[SOURCE],
             retrieved=[SOURCE],
             usage={"llm_calls": 5, "llm_call_log": [{"big": "x"}], "hops": 2},
+            conflicts=[CONFLICT],
         )
 
 
@@ -117,8 +125,19 @@ def test_ask_returns_answer_with_sources_and_default_mode(client, services):
     body = client.post("/api/ask", json={"question": "Who played Rawls?"}).json()
     assert body["status"] == "answered" and body["answer"] == "John Doman"
     assert body["citations"][0]["title"] == "John Doman"
+    assert body["citations"][0]["via"] == "Emmett's Mark"  # found through a title link
+    assert body["conflicts"] == [CONFLICT]
     assert "llm_call_log" not in body["usage"] and body["usage"]["hops"] == 2
     assert services.systems[CFG.app.default_mode].questions == ["Who played Rawls?"]
+
+
+def test_example_questions_come_from_the_index(client, services):
+    assert client.get("/api/examples").json() == {"questions": []}
+    save_example_questions(services.qdrant, CFG.app.index_name, ["Who played Rawls?"])
+    assert client.get("/api/examples").json() == {"questions": ["Who played Rawls?"]}
+    # Saving examples keeps the index's embedding-model record (searches check it).
+    embedder = HashEmbedder()
+    check_embedding_model(services.qdrant, "chunks_paragraph", embedder.model, embedder.dimensions)
 
 
 def test_ask_baseline_mode(client, services):
@@ -194,6 +213,14 @@ def test_stream_runs_the_real_langgraph_agent():
 
 def upload(client, name="notes.txt", data=b"The outage began on 12 March."):
     return client.post("/api/documents", files={"file": (name, data)})
+
+
+def test_uploaded_filter_hides_the_corpus(client):
+    upload(client)
+    everything = client.get("/api/documents").json()["documents"]
+    uploads = client.get("/api/documents?uploaded=true").json()["documents"]
+    assert {d["doc_id"][:3] for d in everything} == {"hp_", "up_"}
+    assert [d["doc_id"][:3] for d in uploads] == ["up_"]
 
 
 def test_upload_update_and_duplicate(client):
